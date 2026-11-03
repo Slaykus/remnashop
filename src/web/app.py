@@ -15,6 +15,7 @@ from .endpoints import (
     health_router,
     internal_admin_router,
     internal_router,
+    internal_telegram_oauth_router,
     payments_router,
     public_router,
     remnawave_router,
@@ -49,6 +50,7 @@ def get_app(config: AppConfig, dispatcher: Dispatcher) -> FastAPI:
     app.include_router(health_router)
     app.include_router(internal_admin_router)
     app.include_router(internal_router)
+    app.include_router(internal_telegram_oauth_router)
     app.include_router(payments_router)
     app.include_router(remnawave_router)
     if config.web_enabled:
