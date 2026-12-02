@@ -4,9 +4,9 @@ from adaptix import Retort
 from adaptix.conversion import ConversionRetort
 from loguru import logger
 from redis.asyncio import Redis
-from sqlalchemy import and_, case, func, select, update
+from sqlalchemy import Numeric, and_, case, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import aliased, selectinload
 
 from src.application.common.dao import ReferralDao
 from src.application.dto import (
@@ -15,8 +15,8 @@ from src.application.dto import (
     ReferralStatisticsDto,
     UserReferralStatsDto,
 )
-from src.core.enums import ReferralLevel, ReferralRewardType
-from src.infrastructure.database.models import Referral, ReferralReward
+from src.core.enums import PurchaseType, ReferralLevel, ReferralRewardType, TransactionStatus
+from src.infrastructure.database.models import Referral, ReferralReward, Transaction
 from src.infrastructure.database.models.user import User
 
 
@@ -79,10 +79,58 @@ class ReferralDaoImpl(ReferralDao):
         logger.debug(f"Referrer for user_id '{referred_id}' not found")
         return None
 
-    async def get_referrals_count(self, referrer_id: int) -> int:
+    async def get_direct_referral_count(self, referrer_id: int) -> int:
         stmt = select(func.count()).select_from(Referral).where(Referral.referrer_id == referrer_id)
-        count = await self.session.scalar(stmt) or 0
+        return int(await self.session.scalar(stmt) or 0)
 
+    async def get_paid_direct_referral_count(self, referrer_id: int) -> int:
+        paid_user_ids = (
+            select(Transaction.user_id)
+            .where(
+                Transaction.status == TransactionStatus.COMPLETED,
+                Transaction.is_test.is_(False),
+                Transaction.is_gift.is_(False),
+                Transaction.purchase_type.in_(
+                    (PurchaseType.NEW, PurchaseType.RENEW, PurchaseType.CHANGE)
+                ),
+                func.coalesce(Transaction.plan_snapshot["is_trial"].astext, "false") == "false",
+                Transaction.pricing["final_amount"].astext.cast(Numeric) > 0,
+            )
+            .distinct()
+        )
+        stmt = (
+            select(func.count())
+            .select_from(Referral)
+            .where(Referral.referrer_id == referrer_id, Referral.referred_id.in_(paid_user_ids))
+        )
+        count = await self.session.scalar(stmt) or 0
+        logger.debug(f"User_id '{referrer_id}' has '{count}' paid direct referrals")
+        return int(count)
+
+    async def get_paid_direct_referrer_ids(self, referred_id: int) -> list[int]:
+        paid_user = (
+            select(Transaction.user_id)
+            .where(
+                Transaction.user_id == referred_id,
+                Transaction.status == TransactionStatus.COMPLETED,
+                Transaction.is_test.is_(False),
+                Transaction.is_gift.is_(False),
+                Transaction.purchase_type.in_(
+                    (PurchaseType.NEW, PurchaseType.RENEW, PurchaseType.CHANGE)
+                ),
+                func.coalesce(Transaction.plan_snapshot["is_trial"].astext, "false") == "false",
+                Transaction.pricing["final_amount"].astext.cast(Numeric) > 0,
+            )
+            .exists()
+        )
+        stmt = select(Referral.referrer_id).where(
+            Referral.referred_id == referred_id,
+            paid_user,
+        )
+        return list((await self.session.scalars(stmt)).all())
+
+    async def get_referrals_count(self, referrer_id: int) -> int:
+        count = await self.get_direct_referral_count(referrer_id)
         logger.debug(f"User_id '{referrer_id}' has '{count}' referrals")
         return count
 
@@ -148,15 +196,23 @@ class ReferralDaoImpl(ReferralDao):
         return first_level, second_level
 
     async def get_stats(self) -> ReferralStatisticsDto:
-        stmt = select(
-            func.count().label("total_referrals"),
-            func.sum(case((Referral.level == ReferralLevel.FIRST, 1), else_=0)).label(
-                "level_1_count"
-            ),
-            func.sum(case((Referral.level == ReferralLevel.SECOND, 1), else_=0)).label(
-                "level_2_count"
-            ),
-            func.count(func.distinct(Referral.referrer_id)).label("unique_referrers"),
+        parent_referral = aliased(Referral)
+        effective_level = case(
+            (parent_referral.id.is_(None), ReferralLevel.FIRST),
+            else_=ReferralLevel.SECOND,
+        )
+        stmt = (
+            select(
+                func.count().label("total_referrals"),
+                func.sum(case((effective_level == ReferralLevel.FIRST, 1), else_=0)).label(
+                    "level_1_count"
+                ),
+                func.sum(case((effective_level == ReferralLevel.SECOND, 1), else_=0)).label(
+                    "level_2_count"
+                ),
+                func.count(func.distinct(Referral.referrer_id)).label("unique_referrers"),
+            )
+            .outerjoin(parent_referral, parent_referral.referred_id == Referral.referrer_id)
         )
 
         rewards_stmt = select(
@@ -226,10 +282,23 @@ class ReferralDaoImpl(ReferralDao):
             .where(Referral.referred_id == user_id)
         )
 
-        invited_stmt = select(
-            func.sum(case((Referral.level == ReferralLevel.FIRST, 1), else_=0)).label("level_1"),
-            func.sum(case((Referral.level == ReferralLevel.SECOND, 1), else_=0)).label("level_2"),
-        ).where(Referral.referrer_id == user_id)
+        parent_referral = aliased(Referral)
+        effective_level = case(
+            (parent_referral.id.is_(None), ReferralLevel.FIRST),
+            else_=ReferralLevel.SECOND,
+        )
+        invited_stmt = (
+            select(
+                func.sum(case((effective_level == ReferralLevel.FIRST, 1), else_=0)).label(
+                    "level_1"
+                ),
+                func.sum(case((effective_level == ReferralLevel.SECOND, 1), else_=0)).label(
+                    "level_2"
+                ),
+            )
+            .outerjoin(parent_referral, parent_referral.referred_id == Referral.referrer_id)
+            .where(Referral.referrer_id == user_id)
+        )
 
         rewards_stmt = select(
             func.sum(
@@ -273,11 +342,4 @@ class ReferralDaoImpl(ReferralDao):
         )
 
     async def get_referrals_with_payment_count(self, user_id: int) -> int:
-        stmt = select(func.count(func.distinct(ReferralReward.referral_id))).where(
-            ReferralReward.user_id == user_id,
-            ReferralReward.is_issued.is_(True),
-        )
-        count = await self.session.scalar(stmt) or 0
-
-        logger.debug(f"User_id '{user_id}' has '{count}' referrals with payments")
-        return int(count)
+        return await self.get_paid_direct_referral_count(user_id)

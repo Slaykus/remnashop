@@ -53,12 +53,19 @@ class AttachReferral(Interactor[AttachReferralDto, Optional[UserDto]]):
             )
             return None
 
-        existing, parent = await self.referral_dao.get_referral_chain(data.user_id)
+        if referrer.id is None:
+            logger.warning(
+                f"Referral skipped: referrer for code '{data.referral_code}' has no ID"
+            )
+            return None
+
+        existing = await self.referral_dao.get_by_referred_id(data.user_id)
         if existing:
             logger.info(f"Referral skipped: user '{data.user_id}' already referred")
             return None
 
-        level = self._define_referral_level(parent.level if parent else None)
+        referrer_parent = await self.referral_dao.get_by_referred_id(referrer.id)
+        level = self._define_referral_level(bool(referrer_parent))
 
         logger.info(
             f"Referral detected '{referrer.remna_name}' -> "
@@ -84,14 +91,5 @@ class AttachReferral(Interactor[AttachReferralDto, Optional[UserDto]]):
 
         return referrer
 
-    def _define_referral_level(self, parent_level: Optional[ReferralLevel]) -> ReferralLevel:
-        if parent_level is None:
-            return ReferralLevel.FIRST
-
-        next_level_value = parent_level.value + 1
-        max_level_value = max(item.value for item in ReferralLevel)
-
-        if next_level_value > max_level_value:
-            return ReferralLevel(parent_level.value)
-
-        return ReferralLevel(next_level_value)
+    def _define_referral_level(self, referrer_has_parent: bool) -> ReferralLevel:
+        return ReferralLevel.SECOND if referrer_has_parent else ReferralLevel.FIRST

@@ -78,6 +78,9 @@ def _process_payment(*, panel_fails: bool, events: list) -> ProcessPayment:
     async def nothing(*a, **k):
         return None
 
+    async def no_referrers(*a, **k):
+        return []
+
     pp = ProcessPayment.__new__(ProcessPayment)
     pp.uow = _Uow()
     pp.purchase_subscription = SimpleNamespace(system=purchase)
@@ -89,6 +92,8 @@ def _process_payment(*, panel_fails: bool, events: list) -> ProcessPayment:
     )
     pp.event_publisher = SimpleNamespace(publish=nothing)
     pp.assign_referral_rewards = SimpleNamespace(system=nothing)
+    pp.referral_dao = SimpleNamespace(get_paid_direct_referrer_ids=no_referrers)
+    pp.check_referral_milestone = SimpleNamespace(system=nothing)
     pp._accrue_partner_share = nothing  # type: ignore[method-assign]
     return pp
 

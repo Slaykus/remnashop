@@ -58,6 +58,10 @@ from src.application.use_cases.promocode.commands.manage import (
     CreatePromocode,
     CreatePromocodeDto,
 )
+from src.application.use_cases.referral.commands.milestone import (
+    CheckReferralMilestone,
+    CheckReferralMilestoneDto,
+)
 from src.application.use_cases.referral.commands.rewards import (
     AssignReferralRewards,
     AssignReferralRewardsDto,
@@ -66,6 +70,7 @@ from src.application.use_cases.subscription.commands.purchase import (
     PurchaseSubscription,
     PurchaseSubscriptionDto,
 )
+from src.core.config import AppConfig
 from src.core.enums import (
     Currency,
     PaymentGatewayType,
@@ -76,7 +81,6 @@ from src.core.enums import (
     SystemNotificationType,
     TransactionStatus,
 )
-from src.core.config import AppConfig
 from src.core.exceptions import PurchaseError
 from src.core.utils.i18n_helpers import (
     i18n_format_days,
@@ -353,6 +357,7 @@ class ProcessPayment(Interactor[ProcessPaymentDto, None]):
         notifier: Notifier,
         redirect: Redirect,
         assign_referral_rewards: AssignReferralRewards,
+        check_referral_milestone: CheckReferralMilestone,
         purchase_subscription: PurchaseSubscription,
         create_promocode: CreatePromocode,
         promocode_dao: PromocodeDao,
@@ -369,6 +374,7 @@ class ProcessPayment(Interactor[ProcessPaymentDto, None]):
         self.notifier = notifier
         self.redirect = redirect
         self.assign_referral_rewards = assign_referral_rewards
+        self.check_referral_milestone = check_referral_milestone
         self.purchase_subscription = purchase_subscription
         self.create_promocode = create_promocode
         self.promocode_dao = promocode_dao
@@ -625,6 +631,31 @@ class ProcessPayment(Interactor[ProcessPaymentDto, None]):
             "name": html.escape(user.name or "—"),
         }
 
+    async def _sync_referral_milestones(
+        self, user: UserDto, transaction: TransactionDto
+    ) -> None:
+        if (
+            transaction.is_test
+            or transaction.is_gift
+            or transaction.pricing.is_free
+            or transaction.purchase_type
+            not in (PurchaseType.NEW, PurchaseType.RENEW, PurchaseType.CHANGE)
+            or transaction.plan_snapshot.is_trial
+        ):
+            return
+
+        try:
+            referrers = await self.referral_dao.get_paid_direct_referrer_ids(user.id or 0)
+            for referrer_id in referrers:
+                await self.check_referral_milestone.system(
+                    CheckReferralMilestoneDto(referrer_id=referrer_id)
+                )
+        except Exception:
+            logger.exception(
+                f"Referral milestone recalculation failed for user '{user.remna_name}' "
+                f"after payment '{transaction.payment_id}'"
+            )
+
     async def _handle_success(self, user: UserDto, transaction: TransactionDto) -> None:
         if transaction.is_test:
             await self.notifier.notify_user(user, i18n_key="ntf-gateway.test-payment-confirmed")
@@ -747,6 +778,8 @@ class ProcessPayment(Interactor[ProcessPaymentDto, None]):
                 notification_type=SystemNotificationType.SYSTEM,
             )
 
+        await self._sync_referral_milestones(user, transaction)
+
         if not transaction.pricing.is_free:
             # The purchase is already COMPLETED and committed. Referral rewards are
             # best-effort: their failure must not break the successful purchase nor
@@ -779,11 +812,12 @@ class ProcessPayment(Interactor[ProcessPaymentDto, None]):
                 )
 
         if user.telegram_id is not None:
-            if transaction.purchase_type == PurchaseType.DEVICES:
-                # Экран успеха подписки тут не к месту: человек покупал не
-                # подписку. Возвращаем туда, где виден поднявшийся лимит.
-                await self.redirect.to_devices(user.telegram_id)
-            else:
-                await self.redirect.to_success_payment(
-                    user.telegram_id, transaction.purchase_type
-                )
+            await self._redirect_after_success(user.telegram_id, transaction)
+
+    async def _redirect_after_success(self, telegram_id: int, transaction: TransactionDto) -> None:
+        if transaction.purchase_type == PurchaseType.DEVICES:
+            # Экран успеха подписки тут не к месту: человек покупал не
+            # устройство. Возвращаем туда, где виден поднявшийся лимит.
+            await self.redirect.to_devices(telegram_id)
+        else:
+            await self.redirect.to_success_payment(telegram_id, transaction.purchase_type)

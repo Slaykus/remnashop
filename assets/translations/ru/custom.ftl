@@ -246,7 +246,7 @@ msg-menu-invite =
     <b><e id="5431409921625205825">📊</e> Ваша статистика:</b>
     <blockquote>
     • Приглашено пользователей: { $referrals }
-    • Оплат по вашей ссылке: { $payments }
+    • Друзей с платной подпиской: { $payments }
     { $reward_type ->
     [POINTS] • Баллов на счёте: { $points }
     *[EXTRA_DAYS] { "" }

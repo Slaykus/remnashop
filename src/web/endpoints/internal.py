@@ -27,7 +27,6 @@ from remnapy import RemnawaveSDK
 from src.application.common import BotService, EventPublisher, Remnawave
 from decimal import Decimal
 
-from src.core.enums import ReferralLevel
 from src.application.common.dao import AdLinkDao, PartnerDao, PlanDao, PaymentGatewayDao, PromocodeDao, ReferralDao, SubscriptionDao, TransactionDao, UserDao, NodeQuotaDao
 from src.core.config import AppConfig
 from src.application.common.uow import UnitOfWork
@@ -74,7 +73,16 @@ from src.core.exceptions import (
     PromocodeNotAvailableError,
     PromocodeNotFoundError,
 )
-from src.core.enums import Currency, PaymentGatewayType, PlanAvailability, PurchaseType, ReferralRewardType, SubscriptionStatus, TransactionStatus
+from src.core.enums import (
+    Currency,
+    PaymentGatewayType,
+    PlanAvailability,
+    PurchaseType,
+    ReferralLevel,
+    ReferralRewardType,
+    SubscriptionStatus,
+    TransactionStatus,
+)
 from src.core.utils.time import datetime_now
 from src.application.services.account_merge import merged_expire_at, plan_source
 from src.core.constants import AD_LINK_CODE_PATTERN, API_V1
@@ -1308,13 +1316,20 @@ async def _attach_attribution(
             return
 
         referrer = await user_dao.get_by_referral_code(code)
-        if referrer is not None and referrer.id != new_user.id:
-            existing = await referral_dao.get_by_referred_id(new_user.id or 0)
+        if (
+            referrer is not None
+            and referrer.id is not None
+            and new_user.id is not None
+            and referrer.id != new_user.id
+        ):
+            existing = await referral_dao.get_by_referred_id(new_user.id)
             if existing is None:
+                referrer_parent = await referral_dao.get_by_referred_id(referrer.id)
+                level = ReferralLevel.SECOND if referrer_parent else ReferralLevel.FIRST
                 async with uow:
                     await referral_dao.create_referral(
                         ReferralDto(
-                            level=ReferralLevel.FIRST,
+                            level=level,
                             referrer=referrer,
                             referred=new_user,
                         )

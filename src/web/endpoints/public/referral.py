@@ -40,8 +40,8 @@ async def get_referral_program(
             detail="Referral program is disabled",
         )
 
-    invited_count = await referral_dao.get_referrals_count(user.id)
-    invited_with_payment_count = await referral_dao.get_referrals_with_payment_count(user.id)
+    invited_count = await referral_dao.get_direct_referral_count(user.id or 0)
+    invited_with_payment_count = await referral_dao.get_paid_direct_referral_count(user.id or 0)
 
     reward_levels = [
         ReferralRewardLevelResponse(level=level.value, value=value)
