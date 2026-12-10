@@ -15,7 +15,7 @@ from src.application.dto import (
     ReferralStatisticsDto,
     UserReferralStatsDto,
 )
-from src.core.enums import PurchaseType, ReferralLevel, ReferralRewardType, TransactionStatus
+from src.core.enums import PurchaseType, ReferralRewardType, TransactionStatus
 from src.infrastructure.database.models import Referral, ReferralReward, Transaction
 from src.infrastructure.database.models.user import User
 
@@ -196,18 +196,18 @@ class ReferralDaoImpl(ReferralDao):
         return first_level, second_level
 
     async def get_stats(self) -> ReferralStatisticsDto:
+        # Level is derived from the graph (does the referrer have a parent?),
+        # not from the stored column. Count with integer literals: binding the
+        # ReferralLevel IntEnum into a CASE result has no column type to guide
+        # asyncpg, which rejects it ("expected str, got ReferralLevel").
         parent_referral = aliased(Referral)
-        effective_level = case(
-            (parent_referral.id.is_(None), ReferralLevel.FIRST),
-            else_=ReferralLevel.SECOND,
-        )
         stmt = (
             select(
                 func.count().label("total_referrals"),
-                func.sum(case((effective_level == ReferralLevel.FIRST, 1), else_=0)).label(
+                func.sum(case((parent_referral.id.is_(None), 1), else_=0)).label(
                     "level_1_count"
                 ),
-                func.sum(case((effective_level == ReferralLevel.SECOND, 1), else_=0)).label(
+                func.sum(case((parent_referral.id.isnot(None), 1), else_=0)).label(
                     "level_2_count"
                 ),
                 func.count(func.distinct(Referral.referrer_id)).label("unique_referrers"),
@@ -283,19 +283,12 @@ class ReferralDaoImpl(ReferralDao):
         )
 
         parent_referral = aliased(Referral)
-        effective_level = case(
-            (parent_referral.id.is_(None), ReferralLevel.FIRST),
-            else_=ReferralLevel.SECOND,
-        )
         invited_stmt = (
             select(
-                func.sum(case((effective_level == ReferralLevel.FIRST, 1), else_=0)).label(
-                    "level_1"
-                ),
-                func.sum(case((effective_level == ReferralLevel.SECOND, 1), else_=0)).label(
-                    "level_2"
-                ),
+                func.sum(case((parent_referral.id.is_(None), 1), else_=0)).label("level_1"),
+                func.sum(case((parent_referral.id.isnot(None), 1), else_=0)).label("level_2"),
             )
+            .select_from(Referral)
             .outerjoin(parent_referral, parent_referral.referred_id == Referral.referrer_id)
             .where(Referral.referrer_id == user_id)
         )

@@ -1,4 +1,5 @@
 from collections import Counter
+from enum import Enum
 from types import SimpleNamespace
 
 import pytest
@@ -275,3 +276,64 @@ async def test_milestone_awards_discount_once_when_paid_count_reaches_tier() -> 
 
 async def _resolved(value):
     return value
+
+
+class _CapturingSession:
+    """Records executed statements and returns canned rows so the DAO builds
+    its DTOs. Used to inspect the compiled SQL/bind parameters."""
+
+    def __init__(self):
+        self.statements = []
+        self._row = {
+            "total_referrals": 0,
+            "level_1_count": 0,
+            "level_2_count": 0,
+            "unique_referrers": 0,
+            "total_rewards_issued": 0,
+            "total_points_issued": 0,
+            "total_days_issued": 0,
+            "referrals_count": 0,
+            "referrer_id": None,
+            "telegram_id": None,
+            "email": None,
+            "username": None,
+            "level_1": 0,
+            "level_2": 0,
+            "reward_points": 0,
+            "reward_days": 0,
+        }
+
+    async def execute(self, statement):
+        self.statements.append(statement)
+        return self
+
+    def mappings(self):
+        return self
+
+    def one(self):
+        return self._row
+
+    def first(self):
+        return self._row
+
+
+@pytest.mark.asyncio
+async def test_referral_stats_queries_bind_no_enum_literals() -> None:
+    # Regression: binding the ReferralLevel IntEnum into a CASE result has no
+    # column type to guide asyncpg, which fails at runtime with
+    # "expected str, got ReferralLevel". String enums (ReferralRewardType) are
+    # accepted by asyncpg and column comparisons are type-processed, so only
+    # non-string enums leaking into bind parameters are the bug.
+    dao = ReferralDaoImpl.__new__(ReferralDaoImpl)
+    dao.session = _CapturingSession()
+
+    await dao.get_stats()
+    await dao.get_user_referral_stats(17)
+
+    assert dao.session.statements, "expected the DAO to execute statements"
+    for statement in dao.session.statements:
+        compiled = statement.compile(dialect=postgresql.dialect())
+        for value in compiled.params.values():
+            assert not (isinstance(value, Enum) and not isinstance(value, str)), (
+                f"non-string enum literal leaked into bind parameters: {value!r}"
+            )
