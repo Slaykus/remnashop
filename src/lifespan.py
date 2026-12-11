@@ -103,6 +103,15 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         polling_task = asyncio.create_task(
             dispatcher.start_polling(bot, allowed_updates=allowed_updates)
         )
+
+        def _log_polling_error(task: asyncio.Task) -> None:
+            if task.cancelled():
+                return
+            exc = task.exception()
+            if exc is not None:
+                logger.error(f"Telegram polling task failed: {exc!r}")
+
+        polling_task.add_done_callback(_log_polling_error)
         logger.info("Telegram polling started")
 
     logger.opt(colors=True).info(
