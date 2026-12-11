@@ -25,6 +25,9 @@ class BotConfig(BaseConfig, env_prefix="BOT_"):
 
     reset_webhook: bool = False
     drop_pending_updates: bool = False
+    # Polling вместо webhook: исходящий режим, работает там, где входящий
+    # webhook от Telegram не проходит (например, РФ-хостинг). По умолчанию off.
+    polling: bool = False
     setup_commands: bool = True
     use_banners: bool = True
 

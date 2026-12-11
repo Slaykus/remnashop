@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from typing import AsyncGenerator
 
 from adaptix import Retort
-from aiogram import Dispatcher
+from aiogram import Bot, Dispatcher
 from aiogram.types import WebhookInfo
 from dishka import AsyncContainer, Scope
 from fastapi import FastAPI
@@ -77,20 +77,33 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         await create_default_settings.system()
         settings = await settings_dao.get()
         allowed_updates = dispatcher.resolve_used_update_types()
-        webhook_info: WebhookInfo = await webhook_service.setup_webhook(allowed_updates)
+        if config.bot.polling:
+            bot = await startup_container.get(Bot)
+            await bot.delete_webhook(drop_pending_updates=config.bot.drop_pending_updates)
+            logger.info("BOT_POLLING enabled: webhook deleted, polling will start")
+        else:
+            webhook_info: WebhookInfo = await webhook_service.setup_webhook(allowed_updates)
 
-        if webhook_service.has_error(webhook_info):
-            logger.critical(
-                f"Webhook has a last error message: '{webhook_info.last_error_message}'"
-            )
-            webhook_error_event = WebhookErrorEvent(
-                error_message=webhook_info.last_error_message,
-            )
-            await event_bus.publish(webhook_error_event)
+            if webhook_service.has_error(webhook_info):
+                logger.critical(
+                    f"Webhook has a last error message: '{webhook_info.last_error_message}'"
+                )
+                webhook_error_event = WebhookErrorEvent(
+                    error_message=webhook_info.last_error_message,
+                )
+                await event_bus.publish(webhook_error_event)
 
         await command_service.setup_commands()
 
     await telegram_webhook_endpoint.startup()
+
+    polling_task: asyncio.Task | None = None
+    if config.bot.polling:
+        bot = await container.get(Bot)
+        polling_task = asyncio.create_task(
+            dispatcher.start_polling(bot, allowed_updates=allowed_updates)
+        )
+        logger.info("Telegram polling started")
 
     logger.opt(colors=True).info(
         rf"""
@@ -147,6 +160,13 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         await event_bus.publish(remnawave_error_event)
 
     yield
+
+    if polling_task is not None:
+        await dispatcher.stop_polling()
+        try:
+            await polling_task
+        except asyncio.CancelledError:
+            pass
 
     bot_shutdown_event = BotShutdownEvent(
         **config.build.data,
