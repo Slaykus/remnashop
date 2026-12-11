@@ -95,7 +95,8 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
         await command_service.setup_commands()
 
-    await telegram_webhook_endpoint.startup()
+    if not config.bot.polling:
+        await telegram_webhook_endpoint.startup()
 
     polling_task: asyncio.Task | None = None
     if config.bot.polling:
@@ -187,7 +188,8 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
     await event_bus.shutdown()
     await notification_worker.shutdown()
-    await telegram_webhook_endpoint.shutdown()
+    if not config.bot.polling:
+        await telegram_webhook_endpoint.shutdown()
     await command_service.delete_commands()
     await webhook_service.delete_webhook()
     await container.close()
