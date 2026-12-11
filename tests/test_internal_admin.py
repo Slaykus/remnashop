@@ -138,8 +138,7 @@ def _deps(panel_ok=True):
         referral_dao=SimpleNamespace(get_by_referred_id=referral, get_referrals_count=count),
         partner_dao=SimpleNamespace(get_by_user_id=partner),
         plan_dao=SimpleNamespace(get_all=plans),
-        remnawave=SimpleNamespace(get_devices=devices),
-        sdk=SimpleNamespace(users=SimpleNamespace(get_user_by_uuid=panel_user)),
+        remnawave=SimpleNamespace(get_devices=devices, get_user_by_uuid=panel_user),
     )
 
 

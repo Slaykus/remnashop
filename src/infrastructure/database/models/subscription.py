@@ -3,7 +3,7 @@ from typing import Any, Optional
 from uuid import UUID
 
 from remnapy.enums import TrafficLimitStrategy
-from sqlalchemy import DateTime, ForeignKey, Integer
+from sqlalchemy import BigInteger, DateTime, ForeignKey, Integer
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.core.enums import SubscriptionStatus
@@ -18,6 +18,11 @@ class Subscription(BaseSql, TimestampMixin):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_remna_id: Mapped[UUID] = mapped_column(index=True)
+    # Числовой id юзера в панели 3.x. Nullable: у старых записей его нет,
+    # он заполняется при создании/синхронизации или резолвом по имени.
+    user_remna_numeric_id: Mapped[Optional[int]] = mapped_column(
+        BigInteger, nullable=True, index=True
+    )
     user_id: Mapped[int] = mapped_column(
         Integer,
         ForeignKey("users.id", ondelete="CASCADE"),

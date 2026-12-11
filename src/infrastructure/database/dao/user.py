@@ -93,6 +93,21 @@ class UserDaoImpl(UserDao):
         logger.debug(f"User with remna_uuid '{remna_uuid}' not found")
         return None
 
+    async def get_by_remna_numeric_id(self, panel_id: int) -> Optional[UserDto]:
+        stmt = (
+            select(User)
+            .join(Subscription, User.current_subscription_id == Subscription.id)
+            .where(Subscription.user_remna_numeric_id == panel_id)
+        )
+        db_user = await self.session.scalar(stmt)
+
+        if db_user:
+            logger.debug(f"User with remna numeric id '{panel_id}' found in database")
+            return self._convert_to_dto(db_user)
+
+        logger.debug(f"User with remna numeric id '{panel_id}' not found")
+        return None
+
     async def get_by_email(self, email: str) -> Optional[UserDto]:
         stmt = select(User).where(User.email == email)
         db_user = await self.session.scalar(stmt)

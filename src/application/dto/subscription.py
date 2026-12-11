@@ -1,6 +1,6 @@
 from dataclasses import dataclass, field
-from math import ceil
 from datetime import datetime
+from math import ceil
 from typing import Optional
 from uuid import UUID
 
@@ -24,7 +24,11 @@ class SquadInfoDto:
 
 @dataclass(kw_only=True)
 class RemnaSubscriptionDto:
-    uuid: UUID
+    # Панель 3.x идентифицирует юзера числовым id и коротким short_uuid;
+    # полного UUID у неё больше нет. Имя 'panel_id' вместо 'id' — чтобы
+    # apply_sync не перепутал его с локальным первичным ключом подписки.
+    panel_id: int
+    short_uuid: str
     status: SubscriptionStatus
     expire_at: datetime
     url: str
@@ -40,7 +44,8 @@ class RemnaSubscriptionDto:
     @classmethod
     def from_remna_user(cls, remna_user: RemnaUserDto) -> "RemnaSubscriptionDto":
         return cls(
-            uuid=remna_user.uuid,
+            panel_id=remna_user.id,
+            short_uuid=remna_user.short_uuid,
             status=SubscriptionStatus(remna_user.status),
             expire_at=remna_user.expire_at,
             url=remna_user.subscription_url,
@@ -56,7 +61,10 @@ class RemnaSubscriptionDto:
 @dataclass(kw_only=True)
 class SubscriptionDto(BaseDto, TrackableMixin, TimestampMixin):
     user_id: int = 0
+    # Локальный стабильный ключ подписки. В панели 3.x полного UUID у юзера
+    # нет — там числовой id; мост между ними хранится в user_remna_numeric_id.
     user_remna_id: UUID
+    user_remna_numeric_id: Optional[int] = None
     user_telegram_id: Optional[int] = None
 
     status: SubscriptionStatus = SubscriptionStatus.ACTIVE

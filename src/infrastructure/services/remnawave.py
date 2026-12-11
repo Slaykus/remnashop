@@ -8,12 +8,17 @@ import httpx
 from loguru import logger
 from packaging.version import Version
 from remnapy import RemnawaveSDK
-from remnapy.exceptions import AuthenticationError, ConflictError, NotFoundError
+from remnapy.exceptions import (
+    ApiErrorResponse,
+    AuthenticationError,
+    ConflictError,
+    NotFoundError,
+)
 from remnapy.models import (
     CreateUserRequestDto,
     DeleteUserAllHwidDeviceRequestDto,
     DeleteUserHwidDeviceRequestDto,
-    DropByUserUuids,
+    DropByUserIds,
     DropConnectionsRequestDto,
     GetMetadataResponseDto,
     TargetAllNodes,
@@ -23,6 +28,7 @@ from remnapy.models import (
 from remnapy.models.hwid import HwidDeviceDto
 
 from src.application.common import Remnawave
+from src.application.common.dao import SubscriptionDao, UserDao
 from src.application.common.remnawave import T
 from src.application.dto import (
     PlanSnapshotDto,
@@ -31,15 +37,27 @@ from src.application.dto import (
     SubscriptionDto,
     UserDto,
 )
-from src.core.constants import REMNAWAVE_MIN_VERSION
+from src.core.constants import REMNASHOP_PREFIX, REMNAWAVE_MIN_VERSION
 from src.core.enums import SubscriptionStatus
 from src.core.utils.converters import days_to_datetime, gb_to_bytes
 from src.core.utils.time import datetime_now
 
 
 class RemnawaveImpl(Remnawave):
-    def __init__(self, sdk: RemnawaveSDK) -> None:
+    # Панель 3.x ищет юзеров по числовому id, а вызовы по-прежнему передают
+    # локальный UUID подписки (user_remna_id). Кэш моста UUID -> panel id
+    # общий на все экземпляры: сам сервис request-scoped из-за инжекта DAO.
+    _panel_id_cache: dict[UUID, int] = {}
+
+    def __init__(
+        self,
+        sdk: RemnawaveSDK,
+        subscription_dao: SubscriptionDao,
+        user_dao: UserDao,
+    ) -> None:
         self.sdk = sdk
+        self.subscription_dao = subscription_dao
+        self.user_dao = user_dao
 
     async def try_connection(self) -> Version:
         for attempt in range(1, 4):
@@ -103,6 +121,66 @@ class RemnawaveImpl(Remnawave):
                 )
                 await asyncio.sleep(delay)
 
+    async def _resolve_panel_id(self, uuid: UUID, *, prefer_username: bool = False) -> int:
+        """
+        Мост локальный UUID подписки -> числовой id юзера в панели 3.x.
+
+        Порядок: кэш -> сохранённый user_remna_numeric_id -> поиск в панели
+        по имени владельца (rs_<telegram_id>, для веб-юзеров rs_web_<id>).
+        Найденный по имени id сохраняем в подписку, чтобы следующий резолв
+        не ходил в панель. Если подписки нет вовсе — резолв невозможен.
+        """
+        if not prefer_username:
+            cached = self._panel_id_cache.get(uuid)
+            if cached is not None:
+                return cached
+
+        subscription = await self.subscription_dao.get_by_remna_id(uuid)
+
+        if subscription and subscription.user_remna_numeric_id and not prefer_username:
+            self._panel_id_cache[uuid] = subscription.user_remna_numeric_id
+            return subscription.user_remna_numeric_id
+
+        username: Optional[str] = None
+        if subscription:
+            owner = await self.user_dao.get_by_id(subscription.user_id)
+            if owner:
+                # remna_name учитывает веб-юзеров: rs_web_<local_id>.
+                username = owner.remna_name
+            elif subscription.user_telegram_id:
+                username = f"{REMNASHOP_PREFIX}{subscription.user_telegram_id}"
+
+        if not username:
+            raise NotFoundError(
+                status_code=404,
+                error=ApiErrorResponse(
+                    message=f"Cannot resolve panel user id for local UUID '{uuid}'"
+                ),
+            )
+
+        remna_user = await self.sdk.users.get_user_by_username(username)
+        self._panel_id_cache[uuid] = remna_user.id
+
+        if subscription and subscription.user_remna_numeric_id != remna_user.id:
+            subscription.user_remna_numeric_id = remna_user.id
+            await self.subscription_dao.update(subscription)
+
+        logger.debug(f"Resolved panel id '{remna_user.id}' for local UUID '{uuid}'")
+        return remna_user.id
+
+    async def _fetch_user(self, uuid: UUID) -> UserResponseDto:
+        """Достаёт юзера панели по локальному UUID; переживает устаревший кэш."""
+        panel_id = await self._resolve_panel_id(uuid)
+        try:
+            return await self.sdk.users.get_user_by_id(panel_id)
+        except NotFoundError:
+            # Кэш или сохранённый id могли устареть (аккаунт пересоздан).
+            self._panel_id_cache.pop(uuid, None)
+            fresh_id = await self._resolve_panel_id(uuid, prefer_username=True)
+            if fresh_id == panel_id:
+                raise
+            return await self.sdk.users.get_user_by_id(fresh_id)
+
     async def create_user(
         self,
         user: UserDto,
@@ -117,13 +195,15 @@ class RemnawaveImpl(Remnawave):
             )
             logger.info(
                 f"RemnaUser '{remna_user.username}' created successfully. "
-                f"UUID: '{remna_user.uuid}', telegram_id: '{remna_user.telegram_id}'"
+                f"Panel id: '{remna_user.id}', short_uuid: '{remna_user.short_uuid}', "
+                f"telegram_id: '{remna_user.telegram_id}'"
             )
+            if subscription:
+                self._panel_id_cache[subscription.user_remna_id] = remna_user.id
             return remna_user
         except ConflictError:
             logger.warning(
-                f"RemnaUser '{request_dto.username}' with UUID '{request_dto.uuid}' "
-                f"already exists in panel"
+                f"RemnaUser '{request_dto.username}' already exists in panel"
             )
             raise
 
@@ -135,7 +215,8 @@ class RemnawaveImpl(Remnawave):
         subscription: Optional[SubscriptionDto] = None,
         reset_traffic: bool = False,
     ) -> UserResponseDto:
-        request_dto = self._build_update_request(user, uuid, plan, subscription)
+        panel_id = await self._resolve_panel_id(uuid)
+        request_dto = self._build_update_request(user, panel_id, plan, subscription)
 
         try:
             remna_user = await self._with_connect_retry(
@@ -143,11 +224,11 @@ class RemnawaveImpl(Remnawave):
             )
             logger.info(
                 f"RemnaUser '{remna_user.username}' updated successfully. "
-                f"UUID: '{remna_user.uuid}', telegram_id: '{remna_user.telegram_id}'"
+                f"Panel id: '{remna_user.id}', telegram_id: '{remna_user.telegram_id}'"
             )
         except NotFoundError:
             logger.warning(
-                f"RemnaUser '{request_dto.username}' with UUID '{request_dto.uuid}' not found"
+                f"RemnaUser '{request_dto.username or request_dto.id}' not found"
             )
             raise
 
@@ -165,9 +246,10 @@ class RemnawaveImpl(Remnawave):
         и telegram_id — срок, сквады и лимиты берутся из подписки и меняться
         здесь не должны.
         """
+        panel_id = await self._resolve_panel_id(uuid)
         await self.sdk.users.update_user(
             UpdateUserRequestDto(
-                uuid=uuid,
+                id=panel_id,
                 username=user.remna_name,
                 telegram_id=user.telegram_id,
             )
@@ -176,7 +258,8 @@ class RemnawaveImpl(Remnawave):
 
     async def enable_user(self, uuid: UUID) -> None:
         try:
-            await self.sdk.users.enable_user(uuid)
+            panel_id = await self._resolve_panel_id(uuid)
+            await self.sdk.users.enable_user(panel_id)
             logger.info(f"RemnaUser '{uuid}' enabled successfully")
         except NotFoundError:
             logger.debug(f"RemnaUser '{uuid}' not found in panel")
@@ -184,7 +267,8 @@ class RemnawaveImpl(Remnawave):
 
     async def disable_user(self, uuid: UUID) -> None:
         try:
-            await self.sdk.users.disable_user(uuid)
+            panel_id = await self._resolve_panel_id(uuid)
+            await self.sdk.users.disable_user(panel_id)
             logger.info(f"RemnaUser '{uuid}' disabled successfully")
         except NotFoundError:
             logger.debug(f"RemnaUser '{uuid}' not found in panel")
@@ -192,21 +276,36 @@ class RemnawaveImpl(Remnawave):
 
     async def delete_user(self, uuid: UUID) -> bool:
         try:
-            response = await self.sdk.users.delete_user(uuid)
+            panel_id = await self._resolve_panel_id(uuid)
         except NotFoundError:
             logger.debug(f"RemnaUser '{uuid}' not found in panel")
             return False
 
-        if response.is_deleted:
-            logger.info(f"RemnaUser '{uuid}' deleted successfully")
-        else:
-            logger.warning(f"Failed to delete RemnaUser '{uuid}'")
+        try:
+            # Панель 3.x отвечает 204 без тела — успех это отсутствие ошибки.
+            await self.sdk.users.delete_user(panel_id)
+        except NotFoundError:
+            logger.debug(f"RemnaUser '{uuid}' not found in panel")
+            return False
 
-        return response.is_deleted
+        self._panel_id_cache.pop(uuid, None)
+        logger.info(f"RemnaUser '{uuid}' deleted successfully")
+        return True
+
+    async def delete_user_by_panel_id(self, panel_id: int) -> bool:
+        """Удаление по числовому id панели — когда локальной подписки нет."""
+        try:
+            await self.sdk.users.delete_user(panel_id)
+        except NotFoundError:
+            logger.debug(f"RemnaUser with panel id '{panel_id}' not found in panel")
+            return False
+
+        logger.info(f"RemnaUser with panel id '{panel_id}' deleted successfully")
+        return True
 
     async def get_user_by_uuid(self, uuid: UUID) -> Optional[UserResponseDto]:
         try:
-            remna_user = await self.sdk.users.get_user_by_uuid(uuid)
+            remna_user = await self._fetch_user(uuid)
             logger.info(f"Fetched RemnaUser '{uuid}' from panel")
             return remna_user
         except NotFoundError:
@@ -214,29 +313,51 @@ class RemnawaveImpl(Remnawave):
             return None
 
     async def get_users_by_telegram_id(self, telegram_id: int) -> list[UserResponseDto]:
-        response = await self.sdk.users.get_users_by_telegram_id(telegram_id)
-        logger.debug(f"Fetched {len(response.root)} RemnaUsers for telegram_id '{telegram_id}'")
-        return response.root
+        users = await self._collect_users_stream(telegram_id=str(telegram_id))
+        logger.debug(f"Fetched {len(users)} RemnaUsers for telegram_id '{telegram_id}'")
+        return users
 
     async def get_all_users(self, limit: int, offset: int) -> list[UserResponseDto]:
         response = await self.sdk.users.get_all_users(start=offset, size=limit)
         logger.debug(f"Fetched {len(response.users)} RemnaUsers (limit={limit}, offset={offset})")
         return response.users
 
-    async def get_user_by_email(self, email: str) -> list[UserResponseDto]:
-        response = await self.sdk.users.get_users_by_email(email)
-        logger.debug(f"Fetched {len(response.root)} RemnaUsers for email '{email}'")
-        return response.root
+    async def get_users_by_email(self, email: str) -> list[UserResponseDto]:
+        users = await self._collect_users_stream(email=email)
+        logger.debug(f"Fetched {len(users)} RemnaUsers for email '{email}'")
+        return users
+
+    async def _collect_users_stream(
+        self,
+        telegram_id: Optional[str] = None,
+        email: Optional[str] = None,
+    ) -> list[UserResponseDto]:
+        # get_users_stream — курсорная пагинация; у юзера обычно 1-2 аккаунта,
+        # но добираем страницы до конца, чтобы не потерять совпадения.
+        users: list[UserResponseDto] = []
+        cursor: Optional[int] = None
+        while True:
+            response = await self.sdk.users.get_users_stream(
+                telegram_id=telegram_id,
+                email=email,
+                cursor=cursor,
+            )
+            users.extend(response.users)
+            if not response.has_more or not response.next_cursor:
+                return users
+            cursor = int(response.next_cursor)
 
     async def get_devices(self, user_uuid: UUID) -> list[HwidDeviceDto]:
-        response = await self.sdk.hwid.get_hwid_user(user_uuid)
+        panel_id = await self._resolve_panel_id(user_uuid)
+        response = await self.sdk.hwid.get_hwid_user(panel_id)
         logger.debug(f"Fetched {response.total} devices for RemnaUser '{user_uuid}'")
         return response.devices if response.total else []
 
     async def delete_device(self, user_uuid: UUID, hwid_uuid: str) -> Optional[int]:
         try:
+            panel_id = await self._resolve_panel_id(user_uuid)
             response = await self.sdk.hwid.delete_hwid_to_user(
-                DeleteUserHwidDeviceRequestDto(user_uuid=user_uuid, hwid=hwid_uuid)
+                DeleteUserHwidDeviceRequestDto(user_id=panel_id, hwid=hwid_uuid)
             )
             logger.info(
                 f"Deleted HWID device '{hwid_uuid}' for RemnaUser '{user_uuid}'. "
@@ -250,8 +371,9 @@ class RemnawaveImpl(Remnawave):
 
     async def delete_all_devices(self, user_uuid: UUID) -> None:
         try:
+            panel_id = await self._resolve_panel_id(user_uuid)
             result = await self.sdk.hwid.delete_all_hwid_user(
-                DeleteUserAllHwidDeviceRequestDto(user_uuid=user_uuid)
+                DeleteUserAllHwidDeviceRequestDto(user_id=panel_id)
             )
         except NotFoundError:
             logger.debug(f"RemnaUser '{user_uuid}' not found in panel")
@@ -260,9 +382,10 @@ class RemnawaveImpl(Remnawave):
 
     async def drop_connections(self, user_uuid: UUID) -> None:
         try:
-            await self.sdk.ip_control.drop_connections(
+            panel_id = await self._resolve_panel_id(user_uuid)
+            await self.sdk.connections.drop_connections(
                 body=DropConnectionsRequestDto(
-                    drop_by=DropByUserUuids(user_uuids=[user_uuid]),
+                    drop_by=DropByUserIds(user_ids=[panel_id]),
                     target_nodes=TargetAllNodes(),
                 )
             )
@@ -272,8 +395,9 @@ class RemnawaveImpl(Remnawave):
 
     async def reset_traffic(self, uuid: UUID) -> Optional[UserResponseDto]:
         try:
-            remna_user = await self.sdk.users.reset_user_traffic(uuid)
-            logger.info(f"Traffic for RemnaUser '{remna_user.uuid}' reset successfully")
+            panel_id = await self._resolve_panel_id(uuid)
+            remna_user = await self.sdk.users.reset_user_traffic(panel_id)
+            logger.info(f"Traffic for RemnaUser '{remna_user.username}' reset successfully")
             return remna_user
         except NotFoundError:
             logger.debug(f"RemnaUser '{uuid}' not found in panel")
@@ -281,7 +405,8 @@ class RemnawaveImpl(Remnawave):
 
     async def revoke_subscription(self, uuid: UUID) -> None:
         try:
-            await self.sdk.users.revoke_user_subscription(uuid)
+            panel_id = await self._resolve_panel_id(uuid)
+            await self.sdk.users.revoke_user_subscription(panel_id)
             logger.info(f"Subscription for RemnaUser '{uuid}' revoked successfully")
         except NotFoundError:
             logger.debug(f"RemnaUser '{uuid}' not found in panel")
@@ -304,7 +429,7 @@ class RemnawaveImpl(Remnawave):
         add_squad: Optional[UUID] = None,
         remove_squad: Optional[UUID] = None,
     ) -> None:
-        remna_user = await self.sdk.users.get_user_by_uuid(uuid)
+        remna_user = await self.get_user_by_uuid(uuid)
         if not remna_user:
             logger.warning(f"RemnaUser '{uuid}' not found, cannot update squads")
             return
@@ -318,12 +443,12 @@ class RemnawaveImpl(Remnawave):
 
         await self.sdk.users.update_user(
             UpdateUserRequestDto(
-                uuid=remna_user.uuid,
+                id=remna_user.id,
                 telegram_id=remna_user.telegram_id,
                 expire_at=remna_user.expire_at,
                 status=remna_user.status,
                 traffic_limit_strategy=remna_user.traffic_limit_strategy,
-                traffic_limit_bytes=remna_user.traffic_limit_bytes,
+                traffic_limit_bytes=int(remna_user.traffic_limit_bytes),
                 hwid_device_limit=remna_user.hwid_device_limit,
                 description=remna_user.description,
                 tag=remna_user.tag,
@@ -342,7 +467,10 @@ class RemnawaveImpl(Remnawave):
         target_fields = {f.name for f in fields(target)}
         source_fields = {f.name for f in fields(source)}
 
-        field_map = {"user_remna_id": "uuid"}
+        # В панели 3.x полного UUID нет: числовой id панели приезжает как
+        # panel_id и ложится в user_remna_numeric_id. Локальный user_remna_id
+        # не трогаем — он стабильный ключ подписки.
+        field_map = {"user_remna_numeric_id": "panel_id"}
 
         for target_field, source_field in field_map.items():
             if target_field in target_fields and source_field in source_fields:
@@ -374,8 +502,10 @@ class RemnawaveImpl(Remnawave):
         subscription: Optional[SubscriptionDto],
     ) -> CreateUserRequestDto:
         if subscription:
+            # Пересоздание существующей подписки: short_uuid выводим из
+            # локального UUID, чтобы ссылка не зависела от генерации панели.
             return CreateUserRequestDto(
-                uuid=subscription.user_remna_id,
+                short_uuid=subscription.user_remna_id.hex,
                 username=user.remna_name,
                 telegram_id=user.telegram_id,
                 expire_at=subscription.expire_at,
@@ -415,13 +545,13 @@ class RemnawaveImpl(Remnawave):
     def _build_update_request(
         self,
         user: UserDto,
-        uuid: UUID,
+        panel_id: int,
         plan: Optional[PlanSnapshotDto],
         subscription: Optional[SubscriptionDto],
     ) -> UpdateUserRequestDto:
         if subscription:
             return UpdateUserRequestDto(
-                uuid=uuid,
+                id=panel_id,
                 telegram_id=user.telegram_id,
                 expire_at=subscription.expire_at,
                 status=(
@@ -441,7 +571,7 @@ class RemnawaveImpl(Remnawave):
 
         if plan:
             return UpdateUserRequestDto(
-                uuid=uuid,
+                id=panel_id,
                 telegram_id=user.telegram_id,
                 expire_at=days_to_datetime(plan.duration),
                 status=SubscriptionStatus.ACTIVE,

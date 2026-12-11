@@ -630,7 +630,7 @@ async def get_user(
 async def get_subscription(
     telegram_id: int,
     subscription_dao: FromDishka[SubscriptionDao],
-    sdk: FromDishka[RemnawaveSDK],
+    remnawave: FromDishka[Remnawave],
 ) -> SubscriptionResponse:
     sub = await subscription_dao.get_current_by_telegram_id(telegram_id)
     if not sub:
@@ -639,7 +639,7 @@ async def get_subscription(
     used_bytes = 0
     if sub.user_remna_id:
         try:
-            remna_user = await sdk.users.get_user_by_uuid(uuid=str(sub.user_remna_id))
+            remna_user = await remnawave.get_user_by_uuid(sub.user_remna_id)
             used_bytes = getattr(remna_user, "used_traffic_bytes", 0) or 0
         except Exception:
             pass
@@ -878,7 +878,7 @@ async def get_nodes(
     sdk: FromDishka[RemnawaveSDK],
 ) -> list[NodeResponse]:
     try:
-        nodes = await sdk.nodes.get_all()
+        nodes = await sdk.nodes.get_all_nodes()
         return [
             NodeResponse(
                 uuid=str(getattr(n, "uuid", "")),
@@ -1353,7 +1353,7 @@ async def delete_user(
     telegram_id: int,
     user_dao: FromDishka[UserDao],
     subscription_dao: FromDishka[SubscriptionDao],
-    sdk: FromDishka[RemnawaveSDK],
+    remnawave: FromDishka[Remnawave],
     uow: FromDishka[UnitOfWork],
 ) -> None:
     user = await user_dao.get_by_telegram_id(telegram_id)
@@ -1364,7 +1364,7 @@ async def delete_user(
     sub = await subscription_dao.get_current_by_telegram_id(telegram_id)
     if sub and sub.user_remna_id:
         try:
-            await sdk.users.delete_user(uuid=str(sub.user_remna_id))
+            await remnawave.delete_user(sub.user_remna_id)
         except Exception:
             pass  # Continue even if Remnawave is unavailable
 
@@ -1397,7 +1397,6 @@ async def migrate_telegram(
     ad_link_dao: FromDishka[AdLinkDao],
     subscription_dao: FromDishka[SubscriptionDao],
     remnawave: FromDishka[Remnawave],
-    sdk: FromDishka[RemnawaveSDK],
     uow: FromDishka[UnitOfWork],
 ) -> MigrateTelegramResponse:
     """
@@ -1528,7 +1527,7 @@ async def migrate_telegram(
     # вышло — человек сохраняет доступ по обеим ссылкам, а в логе есть след.
     if virtual_sub and real_sub and virtual_sub.user_remna_id:
         try:
-            await sdk.users.delete_user(uuid=str(virtual_sub.user_remna_id))
+            await remnawave.delete_user(virtual_sub.user_remna_id)
         except Exception as e:
             logger.warning(
                 f"{log_prefix}: failed to delete leftover Remnawave user "

@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from datetime import timedelta
 from typing import Optional
+from uuid import uuid4
 
 from adaptix import Retort
 from loguru import logger
@@ -252,7 +253,8 @@ class ActivatePromocode(Interactor[ActivatePromocodeDto, PromocodeDto]):
             return _PendingReward(subscription_update=subscription)
         created = await self.remnawave.create_user(user=user, plan=plan)
         new_sub = SubscriptionDto(
-            user_remna_id=created.uuid,
+            user_remna_id=uuid4(),
+            user_remna_numeric_id=created.id,
             status=SubscriptionStatus(created.status),
             traffic_limit=plan.traffic_limit,
             device_limit=plan.device_limit,

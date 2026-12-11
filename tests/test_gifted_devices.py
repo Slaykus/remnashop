@@ -87,8 +87,10 @@ async def _buy(subscription: SubscriptionDto, paid: PlanSnapshotDto, kind: Purch
     async def update_user(**kw):
         source = kw.get("subscription") or kw.get("plan")
         panel["limit"] = source.device_limit
+        # Ответ панели 3.x: числовой id и short_uuid вместо полного UUID.
         return SimpleNamespace(
-            uuid=subscription.user_remna_id,
+            id=9001,
+            short_uuid="sub9001key",
             status=SubscriptionStatus.ACTIVE,
             expire_at=NOW + timedelta(days=30),
             subscription_url="https://example.invalid/sub",

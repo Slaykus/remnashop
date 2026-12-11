@@ -1,6 +1,7 @@
 from dataclasses import dataclass, replace
 from datetime import timedelta
 from typing import Optional
+from uuid import UUID, uuid4
 
 from loguru import logger
 
@@ -61,7 +62,8 @@ class ActivateTrialSubscription(Interactor[ActivateTrialSubscriptionDto, None]):
         created_user = await self.remnawave.create_user(user, plan=plan)
 
         trial_subscription = SubscriptionDto(
-            user_remna_id=created_user.uuid,
+            user_remna_id=uuid4(),
+            user_remna_numeric_id=created_user.id,
             status=SubscriptionStatus(created_user.status),
             is_trial=True,
             traffic_limit=plan.traffic_limit,
@@ -243,7 +245,9 @@ class PurchaseSubscription(Interactor[PurchaseSubscriptionDto, None]):
                     reset_traffic=True,
                 )
 
-                new_sub = self._build_subscription_dto(updated_user, plan)
+                new_sub = self._build_subscription_dto(
+                    updated_user, plan, user_remna_id=subscription.user_remna_id
+                )
                 new_sub.device_limit = panel_plan.device_limit
                 await self.subscription_dao.create(
                     subscription=new_sub,
@@ -301,9 +305,14 @@ class PurchaseSubscription(Interactor[PurchaseSubscriptionDto, None]):
         self,
         remna_user: RemnaUserDto,
         plan: PlanSnapshotDto,
+        user_remna_id: Optional[UUID] = None,
     ) -> SubscriptionDto:
         return SubscriptionDto(
-            user_remna_id=remna_user.uuid,
+            # При смене тарифа аккаунт панели тот же — сохраняем локальный
+            # UUID подписки. Для нового аккаунта генерируем его сами:
+            # панель 3.x полного UUID больше не выдаёт.
+            user_remna_id=user_remna_id or uuid4(),
+            user_remna_numeric_id=remna_user.id,
             status=SubscriptionStatus(remna_user.status),
             is_trial=plan.is_trial,
             traffic_limit=plan.traffic_limit,
@@ -378,7 +387,8 @@ class ActivateFreePlan(Interactor[ActivateFreePlanDto, SubscriptionDto]):
         created_user = await self.remnawave.create_user(user, plan=plan_snapshot)
 
         trial_subscription = SubscriptionDto(
-            user_remna_id=created_user.uuid,
+            user_remna_id=uuid4(),
+            user_remna_numeric_id=created_user.id,
             status=SubscriptionStatus(created_user.status),
             is_trial=True,
             traffic_limit=plan_snapshot.traffic_limit,

@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from uuid import uuid4
 
 from loguru import logger
 
@@ -62,7 +63,10 @@ class SetUserSubscription(Interactor[SetUserSubscriptionDto, None]):
                 remna_user = await self.remnawave.create_user(user=target_user, plan=plan_snapshot)
 
             new_subscription = SubscriptionDto(
-                user_remna_id=remna_user.uuid,
+                # Смена тарифа сохраняет аккаунт панели и локальный UUID;
+                # для нового аккаунта UUID генерируется локально.
+                user_remna_id=subscription.user_remna_id if subscription else uuid4(),
+                user_remna_numeric_id=remna_user.id,
                 status=SubscriptionStatus(remna_user.status),
                 traffic_limit=plan.traffic_limit,
                 device_limit=plan.device_limit,

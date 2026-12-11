@@ -79,6 +79,28 @@ class SubscriptionDaoImpl(SubscriptionDao, BaseDaoImpl):
         logger.debug(f"Subscription with remna ID '{user_remna_id}' not found")
         return None
 
+    async def get_by_remna_numeric_id(self, panel_id: int) -> Optional[SubscriptionDto]:
+        # Один и тот же панельный юзер переживает смену тарифа: старая
+        # подписка помечается DELETED, новая получает тот же числовой id.
+        # Берём самую свежую не-удалённую, иначе — любую последнюю.
+        stmt = (
+            select(Subscription)
+            .where(Subscription.user_remna_numeric_id == panel_id)
+            .order_by(
+                (Subscription.status == SubscriptionStatus.DELETED).asc(),
+                Subscription.id.desc(),
+            )
+            .limit(1)
+        )
+        db_subscription = await self.session.scalar(stmt)
+
+        if db_subscription:
+            logger.debug(f"Subscription found by remna numeric ID '{panel_id}'")
+            return self._convert_to_dto(db_subscription)
+
+        logger.debug(f"Subscription with remna numeric ID '{panel_id}' not found")
+        return None
+
     async def get_all_by_user(self, user_id: int) -> list[SubscriptionDto]:
         stmt = (
             select(Subscription)

@@ -25,6 +25,7 @@ from dishka.integrations.taskiq import FromDishka, inject
 from loguru import logger
 from redis.asyncio import Redis
 from remnapy import RemnawaveSDK
+from remnapy.models import GetNodesUsageRequestDto
 
 from src.application.common import Remnawave, TranslatorRunner
 from src.application.common.dao import SubscriptionDao
@@ -124,6 +125,39 @@ async def check_node_traffic(
         await _release_node_quota_lock(redis, token)
 
 
+async def _collect_node_traffic(
+    sdk: RemnawaveSDK,
+    node_uuid_list: list[str],
+    *,
+    month_start_iso: str,
+    now_iso: str,
+) -> Optional[dict[str, int]]:
+    """Трафик по юзерам панели за период; None — если хотя бы одна нода не ответила."""
+    traffic: dict[str, int] = defaultdict(int)
+    for node_uuid_str in node_uuid_list:
+        try:
+            result = await sdk.bandwidthstats.get_nodes_usage(
+                body=GetNodesUsageRequestDto(nodes_uuids=[UUID(node_uuid_str)]),
+                start=month_start_iso,
+                end=now_iso,
+            )
+            node_users = 0
+            node_total = 0
+            for entry in result.nodes:
+                for item in entry.users:
+                    traffic[str(item.id)] += int(item.total_bytes)
+                    node_users += 1
+                    node_total += int(item.total_bytes)
+            logger.info(
+                f"[NodeQuota] Node {node_uuid_str}: got stats for {node_users} users, "
+                f"total traffic: {node_total / 1024**3:.2f} GB"
+            )
+        except Exception as e:
+            logger.error(f"[NodeQuota] Failed to get stats for node {node_uuid_str}: {e}")
+            return None
+    return traffic
+
+
 async def _check_node_traffic(
     config: AppConfig,
     sdk: RemnawaveSDK,
@@ -164,26 +198,17 @@ async def _check_node_traffic(
             uow=uow,
         )
 
-    traffic: dict[str, int] = defaultdict(int)
-    month_start_iso = current_period_start.isoformat()
-    now_iso = now.isoformat()
-
-    for node_uuid_str in node_quota.node_uuid_list:
-        try:
-            result = await sdk.bandwidthstats.get_node_users_usage_legacy_stats(
-                uuid=node_uuid_str,
-                start=month_start_iso,
-                end=now_iso,
-            )
-            for item in result.response:
-                traffic[str(item.user_uuid)] += item.total
-            logger.info(
-                f"[NodeQuota] Node {node_uuid_str}: got stats for {len(result.response)} users, "
-                f"total traffic: {sum(i.total for i in result.response) / 1024**3:.2f} GB"
-            )
-        except Exception as e:
-            logger.error(f"[NodeQuota] Failed to get stats for node {node_uuid_str}: {e}")
-            return
+    # Панель 3.x отдаёт трафик по числовым id юзеров (legacy-статистика по
+    # UUID удалена). Ключ — строковый числовой id; у подписок без
+    # user_remna_numeric_id трафик не найдётся и будет нулём.
+    traffic = await _collect_node_traffic(
+        sdk,
+        node_quota.node_uuid_list,
+        month_start_iso=current_period_start.isoformat(),
+        now_iso=now.isoformat(),
+    )
+    if traffic is None:
+        return
 
     active_subs = await subscription_dao.get_all_active()
     active_subs = sorted(active_subs, key=lambda sub: sub.user_telegram_id or 0)
@@ -193,7 +218,10 @@ async def _check_node_traffic(
         return
 
     would_restrict = sum(
-        1 for sub in active_subs if traffic.get(str(sub.user_remna_id), 0) > limit_bytes
+        1
+        for sub in active_subs
+        if sub.user_remna_numeric_id
+        and traffic.get(str(sub.user_remna_numeric_id), 0) > limit_bytes
     )
     if would_restrict > 0:
         pct = would_restrict / len(active_subs) * 100
@@ -220,7 +248,9 @@ async def _check_node_traffic(
     warn_threshold = int(limit_bytes * 0.8)
 
     for sub in active_subs:
-        user_traffic = traffic.get(str(sub.user_remna_id), 0)
+        user_traffic = (
+            traffic.get(str(sub.user_remna_numeric_id), 0) if sub.user_remna_numeric_id else 0
+        )
         tid = sub.user_telegram_id
 
         quota = await quota_dao.get_by_telegram_id(tid)

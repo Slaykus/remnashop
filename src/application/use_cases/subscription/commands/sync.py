@@ -148,9 +148,9 @@ class SyncSubscriptionFromRemnashop(Interactor[int, None]):
                         target_user.telegram_id
                     )
                     if remna_users:
-                        await self.remnawave.delete_user(remna_users[0].uuid)
+                        await self.remnawave.delete_user_by_panel_id(remna_users[0].id)
                         logger.info(
-                            f"{actor.log} Deleted user '{remna_users[0].uuid}' from remnapy "
+                            f"{actor.log} Deleted user '{remna_users[0].username}' from remnapy "
                             f"due to missing local subscription"
                         )
             else:

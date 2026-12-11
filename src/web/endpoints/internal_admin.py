@@ -23,7 +23,6 @@ from dishka.integrations.fastapi import inject
 from fastapi import APIRouter, Depends, HTTPException, Query
 from loguru import logger
 from pydantic import BaseModel
-from remnapy import RemnawaveSDK
 
 from src.application.common import Remnawave
 from src.application.common.dao import (
@@ -196,7 +195,6 @@ async def client_card(
     partner_dao: FromDishka[PartnerDao],
     plan_dao: FromDishka[PlanDao],
     remnawave: FromDishka[Remnawave],
-    sdk: FromDishka[RemnawaveSDK],
 ) -> AdminCardResponse:
     """
     Всё о клиенте одним ответом: профиль, подписка с разбивкой устройств,
@@ -237,12 +235,15 @@ async def client_card(
         )
 
         try:
-            remna_user = await sdk.users.get_user_by_uuid(uuid=str(subscription.user_remna_id))
-            panel = AdminCardPanel(
-                status=_enum_value(getattr(remna_user, "status", "")) or None,
-                used_traffic_bytes=getattr(remna_user, "used_traffic_bytes", None),
-                online_at=getattr(remna_user, "online_at", None),
-            )
+            remna_user = await remnawave.get_user_by_uuid(subscription.user_remna_id)
+            if remna_user is None:
+                panel = AdminCardPanel(error="NotFoundError: user not found in panel")
+            else:
+                panel = AdminCardPanel(
+                    status=_enum_value(getattr(remna_user, "status", "")) or None,
+                    used_traffic_bytes=getattr(remna_user, "used_traffic_bytes", None),
+                    online_at=getattr(remna_user, "online_at", None),
+                )
         except Exception as e:
             logger.warning(f"Admin card: panel user for '{telegram_id}' failed: {e}")
             panel = AdminCardPanel(error=_short_error(e))

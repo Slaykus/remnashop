@@ -34,8 +34,8 @@ INVITE_LINK_PATTERN: Pattern[str] = re.compile(r"^https://t\.me/(\+|joinchat/)[A
 # пропускает кириллицу — такую ссылку Telegram открыть уже не мог.
 AD_LINK_CODE_PATTERN: Pattern[str] = re.compile(r"^[A-Za-z0-9]{1,61}$")
 
-REMNAWAVE_MIN_VERSION: Final[Version] = Version("2.7.0")
-REMNAWAVE_MAX_VERSION: Final[Version] = Version("2.8.0")
+REMNAWAVE_MIN_VERSION: Final[Version] = Version("3.0.0")
+REMNAWAVE_MAX_VERSION: Final[Version] = Version("3.5.0")
 
 REPOSITORY: Final[str] = "https://github.com/snoups/remnashop"
 DOCS: Final[str] = "https://remnashop.mintlify.app"

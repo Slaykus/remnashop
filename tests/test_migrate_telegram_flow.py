@@ -112,8 +112,9 @@ def _deps(events: _Events, *, virtual_sub, real_sub, conflict=True, panel_fails=
         subscription_dao=SimpleNamespace(
             get_current_by_telegram_id=get_sub, update=sub_update, move_to_user=move_sub
         ),
-        remnawave=SimpleNamespace(update_user=update_user, rename_user=noop),
-        sdk=SimpleNamespace(users=SimpleNamespace(delete_user=panel_delete)),
+        remnawave=SimpleNamespace(
+            update_user=update_user, rename_user=noop, delete_user=panel_delete
+        ),
         uow=Uow(),
     )
 

@@ -61,7 +61,7 @@ class ServicesProvider(Provider):
     command = provide(source=CommandService)
     webhook = provide(source=WebhookService)
 
-    remnawave = provide(source=RemnawaveImpl, provides=Remnawave)
+    remnawave = provide(source=RemnawaveImpl, provides=Remnawave, scope=Scope.REQUEST)
     remna_webhook = provide(source=RemnaWebhookService, scope=Scope.REQUEST)
 
     notification_queue = provide(source=NotificationQueue)
