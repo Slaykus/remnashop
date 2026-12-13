@@ -36,6 +36,7 @@ from app.modules.legal.api import router as legal_router
 from app.modules.legal.api import user_router as legal_user_router
 from app.modules.loyalty.api import admin_router as loyalty_admin_router
 from app.modules.loyalty.api import user_router as loyalty_user_router
+from app.modules.partners.api import partners_admin_router
 from app.modules.notifications.api import admin_router as notifications_admin_router
 from app.modules.notifications.api import public_router as notifications_public_router
 from app.modules.notifications.api import settings_router as notifications_settings_router
@@ -103,6 +104,7 @@ ROUTERS: Final[tuple[APIRouter, ...]] = (
     referrals_public_router,
     loyalty_admin_router,
     loyalty_user_router,
+    partners_admin_router,
     subscriptions_admin_router,
     subscriptions_public_router,
     subscriptions_own_router,

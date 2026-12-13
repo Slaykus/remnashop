@@ -42,6 +42,7 @@ from app.core.db.models.loyalty_settings import LoyaltySettings
 from app.core.db.models.notification_settings import NotificationSettings
 from app.core.db.models.oauth_identity import OAuthIdentity
 from app.core.db.models.oauth_settings import OAuthSettings
+from app.core.db.models.partner import Partner, PartnerEarning, PartnerPayout
 from app.core.db.models.passkey_credential import PasskeyCredential
 from app.core.db.models.payment_gateway import PaymentGateway
 from app.core.db.models.payment_method_markup import PaymentMethodMarkup
@@ -114,6 +115,9 @@ __all__ = [
     "NotificationSettings",
     "OAuthIdentity",
     "OAuthSettings",
+    "Partner",
+    "PartnerEarning",
+    "PartnerPayout",
     "PasskeyCredential",
     "PaymentGateway",
     "PaymentMethodMarkup",

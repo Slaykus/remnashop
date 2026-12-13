@@ -13,6 +13,7 @@ from app.modules.notifications.subscribers import (
     register_subscribers as register_notification_subscribers,
 )
 from app.modules.oauth.subscribers import register_subscribers as register_oauth_subscribers
+from app.modules.partners.subscribers import register_subscribers as register_partner_subscribers
 from app.modules.referrals.subscribers import register_subscribers as register_referral_subscribers
 from app.modules.subscriptions.subscribers import (
     register_subscribers as register_subscription_subscribers,
@@ -27,6 +28,7 @@ def register_all_subscribers(bus: EventBus) -> None:
     register_auth_subscribers(bus)
     register_oauth_subscribers(bus)
     register_referral_subscribers(bus)
+    register_partner_subscribers(bus)
     register_advertising_subscribers(bus)
     register_loyalty_subscribers(bus)
     register_customer_notification_subscribers(bus)

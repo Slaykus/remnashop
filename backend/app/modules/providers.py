@@ -25,6 +25,7 @@ from app.modules.loyalty import get_loyalty_providers
 from app.modules.notifications import get_notifications_providers
 from app.modules.oauth import get_oauth_providers
 from app.modules.overview import get_overview_providers
+from app.modules.partners import get_partners_providers
 from app.modules.passkeys import get_passkeys_providers
 from app.modules.plans import get_plans_providers
 from app.modules.pricing import get_pricing_providers
@@ -52,6 +53,7 @@ def get_module_providers() -> list[Provider]:
         *get_pricing_providers(),
         *get_promocodes_providers(),
         *get_referrals_providers(),
+        *get_partners_providers(),
         *get_access_providers(),
         *get_account_merge_providers(),
         *get_identity_links_providers(),

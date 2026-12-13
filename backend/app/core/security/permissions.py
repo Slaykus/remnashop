@@ -279,6 +279,12 @@ class Permission(UpperStrEnum):
     AD_LINKS_CREATE = auto()
     AD_LINKS_UPDATE = auto()
     AD_LINKS_DELETE = auto()
+    PARTNERS_VIEW = auto()
+    PARTNERS_DETAIL_VIEW = auto()
+    PARTNERS_CREATE = auto()
+    PARTNERS_UPDATE = auto()
+    PARTNERS_PAYOUT_VIEW = auto()
+    PARTNERS_PAYOUT_MANAGE = auto()
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -567,6 +573,12 @@ PERMISSION_METADATA: Final[dict[Permission, PermissionMeta]] = {
     Permission.AD_LINKS_CREATE: PermissionMeta(resource="ad_links", kind="write"),
     Permission.AD_LINKS_UPDATE: PermissionMeta(resource="ad_links", kind="write"),
     Permission.AD_LINKS_DELETE: PermissionMeta(resource="ad_links", kind="write"),
+    Permission.PARTNERS_VIEW: PermissionMeta(resource="partners", kind="read"),
+    Permission.PARTNERS_DETAIL_VIEW: PermissionMeta(resource="partners", kind="read"),
+    Permission.PARTNERS_CREATE: PermissionMeta(resource="partners", kind="write"),
+    Permission.PARTNERS_UPDATE: PermissionMeta(resource="partners", kind="write"),
+    Permission.PARTNERS_PAYOUT_VIEW: PermissionMeta(resource="partners", kind="read"),
+    Permission.PARTNERS_PAYOUT_MANAGE: PermissionMeta(resource="partners", kind="write"),
     Permission.ANALYTICS_VIEW: PermissionMeta(resource="analytics", kind="read"),
     Permission.ANALYTICS_FUNNEL_VIEW: PermissionMeta(resource="analytics", kind="read"),
     Permission.ANALYTICS_COHORTS_VIEW: PermissionMeta(resource="analytics", kind="read"),
