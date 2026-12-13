@@ -3,15 +3,25 @@ from typing import cast
 from dishka import Provider, Scope, alias, provide, provide_all
 
 from app.modules.referrals.bonus_targets import BonusDaysTargets
-from app.modules.referrals.dispatch import AssignReferralRewardsDispatch, BonusRenewalDispatch
+from app.modules.referrals.dispatch import (
+    AssignReferralRewardsDispatch,
+    BonusRenewalDispatch,
+    CheckReferralMilestoneDispatch,
+)
+from app.modules.referrals.milestone_repository import MilestoneRepository
 from app.modules.referrals.repository import ReferralRepository
-from app.modules.referrals.tasks import assign_referral_rewards_task, resume_bonus_renewal_task
+from app.modules.referrals.tasks import (
+    assign_referral_rewards_task,
+    check_referral_milestone_task,
+    resume_bonus_renewal_task,
+)
 from app.modules.referrals.usecases import (
     AdjustUserBonusDaysUseCase,
     AdjustUserPointsUseCase,
     AssignReferralRewardsUseCase,
     AttachInvitedUserUseCase,
     AttachReferralOnRegistrationUseCase,
+    CheckReferralMilestoneUseCase,
     DetachInvitedUserUseCase,
     GetOwnReferralStatsUseCase,
     GetReferralSettingsUseCase,
@@ -40,6 +50,7 @@ class ReferralsProvider(Provider):
     scope = Scope.REQUEST
 
     referral_repository = provide(ReferralRepository)
+    milestone_repository = provide(MilestoneRepository)
     bonus_days_targets = provide(BonusDaysTargets)
     use_cases = provide_all(
         AdjustUserPointsUseCase,
@@ -67,6 +78,7 @@ class ReferralsProvider(Provider):
         DetachInvitedUserUseCase,
         PreviewAttachInvitedUserUseCase,
         PreviewDetachInvitedUserUseCase,
+        CheckReferralMilestoneUseCase,
     )
     referrer_lookup = alias(source=ReferralRepository, provides=ReferrerLookup)
 
@@ -77,6 +89,10 @@ class ReferralsProvider(Provider):
     @provide(scope=Scope.APP)
     def assign_referral_rewards_dispatch(self) -> AssignReferralRewardsDispatch:
         return cast(AssignReferralRewardsDispatch, assign_referral_rewards_task)
+
+    @provide(scope=Scope.APP)
+    def check_referral_milestone_dispatch(self) -> CheckReferralMilestoneDispatch:
+        return cast(CheckReferralMilestoneDispatch, check_referral_milestone_task)
 
 
 def get_referrals_providers() -> list[Provider]:

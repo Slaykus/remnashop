@@ -13,6 +13,7 @@ from app.modules.referrals.dto import (
 from app.modules.referrals.usecases import (
     AssignReferralRewardsUseCase,
     AttachReferralOnRegistrationUseCase,
+    CheckReferralMilestoneUseCase,
     ResumeBonusRenewalUseCase,
     ReverseReferralRewardsUseCase,
 )
@@ -78,3 +79,12 @@ async def resume_bonus_renewal_task(
             final_attempt=attempt >= _RESUME_MAX_RETRIES,
         )
     )
+
+
+@broker.task(retry_on_error=True, max_retries=3)
+@inject(patch_module=True)
+async def check_referral_milestone_task(
+    user_id: int,
+    use_case: FromDishka[CheckReferralMilestoneUseCase],
+) -> None:
+    await use_case.system(user_id)

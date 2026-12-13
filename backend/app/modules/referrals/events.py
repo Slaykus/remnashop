@@ -88,3 +88,12 @@ class BonusDaysRenewalStuckEvent(SystemEvent):
     days: int
     idempotency_key: str
     error: str
+
+
+@dataclass(frozen=True, kw_only=True)
+class ReferralMilestoneEvent(UserEvent):
+    # fork port: the referrer reached a paid-direct-referral tier
+    category: ClassVar[EventCategory] = EventCategory.REFERRAL
+    tier: int
+    paid_referrals_count: int
+    discount: int

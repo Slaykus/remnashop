@@ -5,6 +5,7 @@ from app.modules.referrals.usecases.attach_invited_user import AttachInvitedUser
 from app.modules.referrals.usecases.attach_referral_on_registration import (
     AttachReferralOnRegistrationUseCase,
 )
+from app.modules.referrals.usecases.check_referral_milestone import CheckReferralMilestoneUseCase
 from app.modules.referrals.usecases.detach_invited_user import DetachInvitedUserUseCase
 from app.modules.referrals.usecases.get_own_referral_stats import GetOwnReferralStatsUseCase
 from app.modules.referrals.usecases.get_referral_settings import GetReferralSettingsUseCase
@@ -38,6 +39,7 @@ __all__ = [
     "AssignReferralRewardsUseCase",
     "AttachInvitedUserUseCase",
     "AttachReferralOnRegistrationUseCase",
+    "CheckReferralMilestoneUseCase",
     "DetachInvitedUserUseCase",
     "GetOwnReferralStatsUseCase",
     "GetReferralSettingsUseCase",

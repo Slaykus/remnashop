@@ -19,3 +19,7 @@ class AttachReferralDispatch(Protocol):
 
 class ReverseReferralRewardsDispatch(Protocol):
     async def kiq(self, *, payment_key: str) -> object: ...
+
+
+class CheckReferralMilestoneDispatch(Protocol):
+    async def kiq(self, *, user_id: int) -> object: ...

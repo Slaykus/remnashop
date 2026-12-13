@@ -5,11 +5,13 @@ from app.core.events import StoredEvent
 from app.modules.referrals.dispatch import (
     AssignReferralRewardsDispatch,
     AttachReferralDispatch,
+    CheckReferralMilestoneDispatch,
     ReverseReferralRewardsDispatch,
 )
 from app.modules.referrals.tasks import (
     assign_referral_rewards_task,
     attach_referral_on_registration_task,
+    check_referral_milestone_task,
     reverse_referral_rewards_task,
 )
 from app.modules.subscriptions import (
@@ -28,6 +30,9 @@ _attach_referral: Final[AttachReferralDispatch] = cast(
 )
 _reverse_rewards: Final[ReverseReferralRewardsDispatch] = cast(
     ReverseReferralRewardsDispatch, reverse_referral_rewards_task
+)
+_check_milestone: Final[CheckReferralMilestoneDispatch] = cast(
+    CheckReferralMilestoneDispatch, check_referral_milestone_task
 )
 
 
@@ -48,6 +53,9 @@ async def _kick_rewards(event: _PaidEvent, *, is_new_purchase: bool) -> None:
 
 async def _on_subscription_purchased(event: SubscriptionPurchasedEvent, entry: StoredEvent) -> None:
     await _kick_rewards(event, is_new_purchase=True)
+    if event.payment_key:
+        # a paid invitee may push their direct referrer over a milestone tier
+        await _check_milestone.kiq(user_id=event.user.id)
 
 
 async def _on_subscription_renewed_or_changed(
