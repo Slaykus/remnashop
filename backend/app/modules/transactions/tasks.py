@@ -1,11 +1,14 @@
 from typing import Final, Optional
 
+import httpx
+import os
 from dishka.integrations.taskiq import FromDishka, inject
 from loguru import logger
 from redis.asyncio import Redis
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.broker import broker
+from app.core.enums import Currency
 from app.core.exceptions import RetryableTaskError
 from app.core.utils.lock import cron_lock
 from app.modules.transactions.dto import (
@@ -14,6 +17,7 @@ from app.modules.transactions.dto import (
     ReconcilePaidTransactionsDto,
     StarsPaymentDto,
 )
+from app.modules.transactions.repository import TransactionRepository
 from app.modules.transactions.usecases import (
     ConfirmStarsPaymentUseCase,
     MarkOrderFulfilledUseCase,
@@ -104,3 +108,41 @@ async def confirm_stars_payment_task(
         # the transaction rolled back and the PAID transition is conditional,
         # so a repeat settles the order at most once
         raise RetryableTaskError(f"Stars payment '{charge_id}' not settled yet") from error
+
+
+@broker.task(retry_on_error=True, max_retries=3)
+@inject(patch_module=True)
+async def create_moy_nalog_receipt_task(
+    payment_key: str,
+    transaction_repository: FromDishka[TransactionRepository],
+) -> None:
+    """Fork tax bridge: queue a receipt in the external moy-nalog service (RUB paid only)."""
+    url = os.environ.get("MOY_NALOG_SERVICE_URL", "").strip()
+    key = os.environ.get("MOY_NALOG_SERVICE_KEY", "").strip()
+    if not url or not key:
+        return
+    order = await transaction_repository.find_by_idempotency_key(payment_key)
+    if order is None or order.is_test or order.currency is not Currency.RUB:
+        return
+    if order.final_price <= 0 or order.plan_snapshot.is_trial:
+        return
+    description = f"Подписка Rain — {order.plan_snapshot.name}"
+    operation_time = (order.paid_at or order.created_at).isoformat()
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            resp = await client.post(
+                f"{url}/receipt",
+                json={
+                    "payment_id": order.idempotency_key,
+                    "amount": float(order.final_price),
+                    "description": description,
+                    "operation_time": operation_time,
+                },
+                headers={"X-Service-Key": key},
+            )
+        logger.info(
+            f"Moy Nalog receipt queued for '{payment_key}': HTTP {resp.status_code}"
+        )
+    except Exception as error:
+        # non-critical: the receipt service keeps its own retry queue
+        logger.error(f"Failed to reach Moy Nalog service for '{payment_key}': {error!r}")

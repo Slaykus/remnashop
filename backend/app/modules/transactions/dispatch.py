@@ -15,3 +15,7 @@ class MarkOrderFulfilledDispatch(Protocol):
     async def kiq(
         self, *, payment_key: str, subscription_id: int, added_days: Optional[int] = None
     ) -> object: ...
+
+
+class CreateMoyNalogReceiptDispatch(Protocol):
+    async def kiq(self, *, payment_key: str) -> object: ...
