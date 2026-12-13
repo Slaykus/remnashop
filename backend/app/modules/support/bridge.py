@@ -114,7 +114,7 @@ class SupportBridge:
             async with httpx.AsyncClient() as client:
                 r = await client.post(
                     f"{self._base}/web/message/file",
-                    data={"web_user_id": str(web_user_id), "display_name": display_name},
+                    params={"web_user_id": web_user_id, "display_name": display_name},
                     files={"file": (filename, content, content_type)},
                     headers=self._headers(),
                     timeout=60,
