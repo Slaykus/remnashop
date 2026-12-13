@@ -106,6 +106,7 @@ ROUTERS: Final[tuple[APIRouter, ...]] = (
     loyalty_admin_router,
     loyalty_user_router,
     partners_admin_router,
+    partners_cabinet_router,
     subscriptions_admin_router,
     subscriptions_public_router,
     subscriptions_own_router,
