@@ -24,8 +24,12 @@ from app.modules.subscriptions.lifecycle import SubscriptionLifecycleService
 from app.modules.subscriptions.ports import RecurringPaymentCloser
 from app.modules.subscriptions.repository import SubscriptionRepository
 from app.modules.subscriptions.usecases.purchase_subscription.change import ChangePurchase
+from app.modules.subscriptions.usecases.purchase_subscription.devices import DevicesPurchase
 from app.modules.subscriptions.usecases.purchase_subscription.new import NewPurchase
 from app.modules.subscriptions.usecases.purchase_subscription.renew import RenewPurchase
+from app.modules.subscriptions.usecases.purchase_subscription.traffic_reset import (
+    TrafficResetPurchase,
+)
 from app.modules.users import UserRepository
 
 STALE_CLAIM_AFTER: Final[timedelta] = timedelta(minutes=15)
@@ -87,10 +91,22 @@ class PurchaseSubscriptionUseCase(UseCase[PurchaseSubscriptionDto, SubscriptionD
             lifecycle_service,
             settings_repository,
         )
+        self._devices = DevicesPurchase(
+            subscription_repository, user_repository, remnawave_sdk, uow, event_publisher
+        )
+        self._traffic_reset = TrafficResetPurchase(
+            subscription_repository,
+            user_repository,
+            remnawave_sdk,
+            uow,
+            event_publisher,
+            lifecycle_service,
+        )
 
     async def _assert_squads_in_panel(self, data: PurchaseSubscriptionDto) -> None:
-        # a renewal sends only the new expiry, the rest write the plan's squads
-        if data.purchase_type is not PurchaseType.RENEW:
+        # a renewal sends only the new expiry; device/traffic purchases touch neither
+        # squads nor terms, so only NEW/CHANGE write the plan's squads
+        if data.purchase_type in (PurchaseType.NEW, PurchaseType.CHANGE):
             await self._eligibility.assert_squads_in_panel(
                 data.plan_snapshot.internal_squads, data.plan_snapshot.external_squad
             )
@@ -117,6 +133,10 @@ class PurchaseSubscriptionUseCase(UseCase[PurchaseSubscriptionDto, SubscriptionD
                 return await self._renew.run(actor, data)
             if data.purchase_type is PurchaseType.CHANGE:
                 return await self._change.run(actor, data)
+            if data.purchase_type is PurchaseType.DEVICES:
+                return await self._devices.run(actor, data)
+            if data.purchase_type is PurchaseType.TRAFFIC_RESET:
+                return await self._traffic_reset.run(actor, data)
             raise NotImplementedError(f"purchase_type '{data.purchase_type}' not yet implemented")
         except BaseException:
             await self._release_idempotency_key_best_effort(data.idempotency_key, data.claim_token)
