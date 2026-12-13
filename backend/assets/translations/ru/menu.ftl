@@ -3,7 +3,7 @@ msg-main-menu =
     <blockquote>
     • <b>ID</b>: <code>{ $user_id }</code>
     • <b>Имя</b>: { $user_name }
-    • <b>Скидка</b>: { $user_discount }%
+    • <b>Персональная скидка</b>: { $user_discount }%
     </blockquote>
 
     { $subscription_block }
