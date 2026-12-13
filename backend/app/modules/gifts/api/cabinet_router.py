@@ -3,7 +3,7 @@ from dishka.integrations.fastapi import inject
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
-from app.api.dependencies.public import get_cabinet_customer
+from app.api.dependencies.public import get_cabinet_user
 from app.api.errors import error_responses
 from app.modules.gifts.usecases.gifts import (
     ClaimGiftUseCase,
@@ -42,7 +42,7 @@ class GiftClaimedResponse(BaseModel):
 async def create_gift(
     payload: CreateGiftRequest,
     use_case: FromDishka[CreateGiftUseCase],
-    actor: UserDto = Depends(get_cabinet_customer),
+    actor: UserDto = Depends(get_cabinet_user),
 ) -> GiftCreatedResponse:
     result = await use_case(
         actor,
@@ -61,7 +61,7 @@ async def create_gift(
 async def get_gift_code(
     token: str,
     use_case: FromDishka[GetGiftCodeUseCase],
-    actor: UserDto = Depends(get_cabinet_customer),
+    actor: UserDto = Depends(get_cabinet_user),
 ) -> GiftCodeResponse:
     return GiftCodeResponse(code=await use_case(actor, token))
 
@@ -73,7 +73,7 @@ async def get_gift_code(
 async def claim_gift(
     token: str,
     use_case: FromDishka[ClaimGiftUseCase],
-    actor: UserDto = Depends(get_cabinet_customer),
+    actor: UserDto = Depends(get_cabinet_user),
 ) -> GiftClaimedResponse:
     result = await use_case(actor, token)
     return GiftClaimedResponse(plan_label=result.plan_label, message=result.message)

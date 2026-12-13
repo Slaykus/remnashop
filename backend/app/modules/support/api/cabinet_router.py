@@ -5,7 +5,7 @@ from dishka.integrations.fastapi import inject
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
-from app.api.dependencies.public import get_cabinet_customer
+from app.api.dependencies.public import get_cabinet_user
 from app.modules.support.bridge import (
     SupportBridge,
     SupportNotConfiguredError,
@@ -31,7 +31,7 @@ def _guard(error: Exception) -> HTTPException:
 async def send_message(
     payload: SendMessageRequest,
     bridge: FromDishka[SupportBridge],
-    actor: UserDto = Depends(get_cabinet_customer),
+    actor: UserDto = Depends(get_cabinet_user),
 ) -> dict[str, Any]:
     try:
         return await bridge.send_message(
@@ -46,7 +46,7 @@ async def send_message(
 async def get_messages(
     bridge: FromDishka[SupportBridge],
     since_id: int = Query(default=0, ge=0),
-    actor: UserDto = Depends(get_cabinet_customer),
+    actor: UserDto = Depends(get_cabinet_user),
 ) -> list[dict[str, Any]]:
     try:
         return await bridge.get_messages(actor.id, since_id)
@@ -58,7 +58,7 @@ async def get_messages(
 @inject
 async def get_ticket_status(
     bridge: FromDishka[SupportBridge],
-    actor: UserDto = Depends(get_cabinet_customer),
+    actor: UserDto = Depends(get_cabinet_user),
 ) -> dict[str, Any]:
     try:
         return await bridge.get_ticket_status(actor.id)
