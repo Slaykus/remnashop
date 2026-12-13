@@ -20,6 +20,7 @@ from app.modules.notifications.usecases import (
     DeliverNotificationUseCase,
     DrainAdminTelegramUseCase,
 )
+from app.modules.notifications.reactivation import SendReactivationNotificationsUseCase
 
 # longer than the outbox sweep keeps retrying a row
 _DELIVERED_TTL_S: Final[int] = TTL_1D
@@ -205,3 +206,14 @@ async def flush_coalesced_notifications_task(
             except Exception:
                 logger.exception("Admin Telegram queue drain failed")
             await flush_coalesced(redis, use_case)
+
+
+@broker.task(schedule=[{"cron": "0 10 * * *"}])
+@inject(patch_module=True)
+async def send_reactivation_notifications_task(
+    use_case: FromDishka[SendReactivationNotificationsUseCase],
+    redis: FromDishka[Redis],
+) -> None:
+    async with cron_lock(redis, "reactivation_campaign", ttl_seconds=55 * 60) as acquired:
+        if acquired:
+            await use_case.system(None)

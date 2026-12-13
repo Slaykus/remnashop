@@ -1,6 +1,10 @@
 from dishka import Provider, Scope, provide, provide_all
 
 from app.modules.notifications.repository import NotificationRepository
+from app.modules.notifications.reactivation import (
+    ReactivationRepository,
+    SendReactivationNotificationsUseCase,
+)
 from app.modules.notifications.sources import BotTokenSource, NotificationRendererFactory
 from app.modules.notifications.telegram_data import TelegramCardDataLoader
 from app.modules.notifications.telegram_queue import AdminTelegramQueue
@@ -29,6 +33,7 @@ class NotificationsProvider(Provider):
     scope = Scope.REQUEST
 
     notification_repository = provide(NotificationRepository)
+    reactivation_repository = provide(ReactivationRepository)
     web_push_sender = provide(WebPushSender)
     bot_token_source = provide(BotTokenSource)
     renderer_factory = provide(NotificationRendererFactory)
@@ -51,6 +56,7 @@ class NotificationsProvider(Provider):
         SendTestPushUseCase,
         DeliverNotificationUseCase,
         DrainAdminTelegramUseCase,
+        SendReactivationNotificationsUseCase,
     )
 
 
