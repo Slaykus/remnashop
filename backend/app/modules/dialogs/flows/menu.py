@@ -118,6 +118,9 @@ def register_menu_metadata() -> None:
         "user_discount", lambda data: data.get("discount", ""), category="user"
     )
     catalog.register_variable(
+        "status_tier", lambda data: data.get("status_tier", 0), category="user"
+    )
+    catalog.register_variable(
         "subscriptions_count", lambda data: data.get("subscriptions_count", 0), category="user"
     )
     catalog.register_variable(
@@ -270,6 +273,34 @@ def register_menu_metadata() -> None:
                     link_type=ButtonLinkType.WEB_APP,
                     url_value="${cabinet_url}",
                     visibility_condition="cabinet_available",
+                ),
+                catalog.CatalogButton(
+                    key="how_connect",
+                    text_key="btn-menu.how-connect",
+                    row=7,
+                    column=0,
+                    link_type=ButtonLinkType.NAVIGATE,
+                    target_window_key="menu.how_connect",
+                ),
+            ),
+        )
+    )
+
+    catalog.register_window(
+        catalog.CatalogWindow(
+            key="menu.how_connect",
+            flow=DialogFlow.MENU,
+            text_keys=("msg-how-connect",),
+            banner_name=DEFAULT_BANNER_NAME,
+            buttons=(
+                catalog.CatalogButton(
+                    key="back",
+                    required=True,
+                    text_key="btn-back.menu",
+                    row=0,
+                    column=0,
+                    link_type=ButtonLinkType.NAVIGATE,
+                    target_window_key="menu.main",
                 ),
             ),
         )

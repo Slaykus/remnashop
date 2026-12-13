@@ -17,3 +17,4 @@ def register_menu_catalog() -> None:
     catalog.bind_action_handler("show_connect_problem", on_show_connect_problem)
 
     register_seed_state("menu.main", MainMenu.MAIN)
+    register_seed_state("menu.how_connect", MainMenu.HOW_CONNECT)

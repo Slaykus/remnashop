@@ -8,10 +8,13 @@ from remnapy.enums import TrafficLimitStrategy
 
 from app.core.config import AppConfig
 from app.core.constants import USER_KEY
+from app.core.db.uow import UnitOfWork
 from app.core.enums import PurchaseChannel, SubscriptionStatus
 from app.modules.banners import GetBannerForDisplayUseCase
 from app.modules.legal import ListVisibleLegalDocumentsUseCase
 from app.modules.referrals import GetReferralSettingsUseCase
+from app.modules.referrals.milestone_repository import MilestoneRepository
+from app.modules.referrals.milestones import get_tier_for_count, get_tier_for_discount
 from app.modules.settings import GetCabinetAuthSettingsUseCase, GetShopSettingsUseCase
 from app.modules.subscriptions import (
     GetAvailableTrialUseCase,
@@ -34,6 +37,29 @@ from app.telegram.dialogs.rendering import (
 )
 from app.telegram.i18n import expiry_unix_time, format_expiry, format_expiry_tag, get_translator
 from app.telegram.routers.subscriptions.getters import grace_line
+
+
+@inject
+async def how_connect_getter(
+    dialog_manager: DialogManager,
+    config: FromDishka[AppConfig],
+    get_banner: FromDishka[GetBannerForDisplayUseCase],
+    i18n: FromDishka[TranslatorHub],
+    dialog_config_cache: FromDishka[DialogConfigCache],
+    **kwargs: Any,
+) -> dict[str, Any]:
+    user: UserDto = dialog_manager.middleware_data[USER_KEY]
+    runner = get_translator(i18n, user)
+    window = await dialog_config_cache.get_window("menu.how_connect")
+    banner = (
+        await get_banner_media(get_banner, config, user, window.banner_name)
+        if window.banner_name
+        else None
+    )
+    return {
+        "how_connect_text": render_window_text(runner, "msg-how-connect"),
+        "banner": banner,
+    }
 
 
 def menu_subscription(
@@ -144,6 +170,8 @@ async def menu_getter(
     list_visible_legal_documents: FromDishka[ListVisibleLegalDocumentsUseCase],
     i18n: FromDishka[TranslatorHub],
     dialog_config_cache: FromDishka[DialogConfigCache],
+    milestone_repository: FromDishka[MilestoneRepository],
+    uow: FromDishka[UnitOfWork],
     **kwargs: Any,
 ) -> dict[str, Any]:
     user: UserDto = dialog_manager.middleware_data[USER_KEY]
@@ -174,6 +202,10 @@ async def menu_getter(
         owned_count=len(owned),
     )
     shop = await get_shop_settings.system()
+    async with uow:
+        discount, paid_count = await milestone_repository.get_state(user.id)
+    tier = get_tier_for_count(paid_count) or get_tier_for_discount(discount)
+    data["status_tier"] = tier
     data["support_url"] = (
         f"https://t.me/{shop.support_telegram}" if shop.support_telegram else shop.support_url or ""
     )

@@ -9,9 +9,17 @@ from typing import Final
 MILESTONE_TIERS: Final[list[tuple[int, int, str, str]]] = [
     (10, 25, "⛈️", "Шторм"),
     (5, 15, "🌧️", "Дождь"),
-    (3, 10, "☁️", "Облако"),
-    (1, 5, "💧", "Капля"),
+    (3, 10, "🌩️", "Туча"),
+    (1, 5, "☁️", "Облако"),
 ]
+
+# premium emoji ids of the weather statuses (fork brand pack)
+TIER_EMOJI_ID: Final[dict[int, str]] = {
+    1: "5431362105754296012",
+    2: "5431433165988209445",
+    3: "5433946872907606413",
+    4: "5431693264912690049",
+}
 
 _DISCOUNTS: Final[list[int]] = [0, 5, 10, 15, 25]
 

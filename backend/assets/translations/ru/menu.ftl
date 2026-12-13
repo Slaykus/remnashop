@@ -3,10 +3,28 @@ msg-main-menu =
     <blockquote>
     • <b>ID</b>: <code>{ $user_id }</code>
     • <b>Имя</b>: { $user_name }
+    • <b>Статус</b>: { $status_tier ->
+        [1] [☁️](emoji:5431362105754296012) Облако
+        [2] [🌩️](emoji:5431433165988209445) Туча
+        [3] [🌧️](emoji:5433946872907606413) Дождь
+        [4] [⛈️](emoji:5431693264912690049) Шторм
+       *[0] —
+    }
     • <b>Персональная скидка</b>: { $user_discount }%
     </blockquote>
 
     { $subscription_block }
+msg-how-connect =
+    <b>[🧭](emoji:5433622474027740592) Как подключиться</b>
+
+    <blockquote>
+    1. Нажмите «Подключиться» в меню и скопируйте ссылку подписки.
+    2. Установите приложение: Happ, V2RayTun, Streisand или FoXray.
+    3. Вставьте ссылку подписки в приложение (Import from clipboard / URL).
+    4. Включите соединение и выберите ноду.
+    </blockquote>
+
+    <i>Если что-то не получается — напишите в поддержку, поможем.</i>
 frg-menu-subscription =
     { $is_trial ->
         [1] <b>[🎁](emoji:5431744001361352063) Пробная подписка</b>:
@@ -162,6 +180,9 @@ btn-menu =
     .referrals-icon-id = 5434067728992347183
     .legal = Документы
     .legal-icon = 📄
+    .how-connect = Как подключиться?
+    .how-connect-icon = 🧭
+    .how-connect-icon-id = 5433622474027740592
 
 btn-legal =
     .OFFER = Публичная оферта
