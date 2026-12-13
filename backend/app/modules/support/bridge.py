@@ -100,3 +100,48 @@ class SupportBridge:
             raise SupportUnavailableError(
                 f"Support service returned {error.response.status_code}"
             ) from error
+
+    async def upload_file(
+        self,
+        web_user_id: int,
+        display_name: str,
+        filename: str,
+        content: bytes,
+        content_type: str,
+    ) -> dict[str, Any]:
+        self._check()
+        try:
+            async with httpx.AsyncClient() as client:
+                r = await client.post(
+                    f"{self._base}/web/message/file",
+                    data={"web_user_id": str(web_user_id), "display_name": display_name},
+                    files={"file": (filename, content, content_type)},
+                    headers=self._headers(),
+                    timeout=60,
+                )
+                r.raise_for_status()
+                return r.json()
+        except (httpx.ConnectError, httpx.TimeoutException) as error:
+            raise SupportUnavailableError("Support service unavailable") from error
+        except httpx.HTTPStatusError as error:
+            raise SupportUnavailableError(
+                f"Support service returned {error.response.status_code}"
+            ) from error
+
+    async def get_file(self, filename: str) -> bytes:
+        self._check()
+        try:
+            async with httpx.AsyncClient() as client:
+                r = await client.get(
+                    f"{self._base}/files/{filename}",
+                    headers=self._headers(),
+                    timeout=30,
+                )
+                r.raise_for_status()
+                return r.content
+        except (httpx.ConnectError, httpx.TimeoutException) as error:
+            raise SupportUnavailableError("Support service unavailable") from error
+        except httpx.HTTPStatusError as error:
+            raise SupportUnavailableError(
+                f"Support service returned {error.response.status_code}"
+            ) from error
