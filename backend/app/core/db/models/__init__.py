@@ -67,6 +67,7 @@ from app.core.db.models.transaction import Transaction
 from app.core.db.models.user import User
 from app.core.db.models.user_extras import UserExtras
 from app.core.db.models.user_notification_log import UserNotificationLog
+from app.core.db.models.user_node_quota import UserNodeQuota
 from app.core.db.models.user_password_legacy import UserPasswordLegacy
 from app.core.db.models.user_registration import UserRegistration
 from app.core.db.models.user_session import UserSession
@@ -146,6 +147,7 @@ __all__ = [
     "User",
     "UserExtras",
     "UserNotificationLog",
+    "UserNodeQuota",
     "UserPasswordLegacy",
     "UserRegistration",
     "UserSession",

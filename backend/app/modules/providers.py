@@ -23,6 +23,7 @@ from app.modules.identity_links import get_identity_links_providers
 from app.modules.legal import get_legal_providers
 from app.modules.loyalty import get_loyalty_providers
 from app.modules.notifications import get_notifications_providers
+from app.modules.node_quota import get_node_quota_providers
 from app.modules.oauth import get_oauth_providers
 from app.modules.overview import get_overview_providers
 from app.modules.partners import get_partners_providers
@@ -62,6 +63,7 @@ def get_module_providers() -> list[Provider]:
         *get_loyalty_providers(),
         *get_customer_notifications_providers(),
         *get_notifications_providers(),
+        *get_node_quota_providers(),
         *get_backups_providers(),
         *get_subscriptions_providers(),
         *get_banners_providers(),
