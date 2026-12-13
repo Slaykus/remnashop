@@ -118,35 +118,48 @@ msg-menu-devices-confirm-reissue =
 
 btn-menu =
     .connect = Подключиться
-    .connect-icon = 🚀
+    .connect-icon = ⚡
+    .connect-icon-id = 5431350621011746205
     .connect-choice = Подключиться
-    .connect-choice-icon = 🚀
+    .connect-choice-icon = ⚡
+    .connect-choice-icon-id = 5431350621011746205
     .connect-not-available = { $subscription_problem ->
         [LIMITED] ПРЕВЫШЕН ЛИМИТ ТРАФИКА
         [EXPIRED] СРОК ДЕЙСТВИЯ ИСТЁК
        *[other] ВАША ПОДПИСКА НЕ РАБОТАЕТ
     }
     .connect-not-available-icon = ⚠️
+    .connect-not-available-icon-id = 5431713747611722012
     .trial = ПОПРОБОВАТЬ БЕСПЛАТНО
-    .trial-icon = 🎁
+    .trial-icon = 🌧️
+    .trial-icon-id = 5434043784549673084
     .trial-paid = ПОПРОБОВАТЬ ЗА { $trial_price }
-    .trial-paid-icon = 🚀
-    .devices = Устройства
+    .trial-paid-icon = 🌧️
+    .trial-paid-icon-id = 5434043784549673084
+    .devices = Мои устройства
     .devices-icon = 📱
+    .devices-icon-id = 5433608163196706522
     .support = Поддержка
-    .support-icon = 🆘
+    .support-icon = 💬
+    .support-icon-id = 5431834255804113657
     .web-cabinet = Личный кабинет
     .web-cabinet-icon = 🌐
+    .web-cabinet-icon-id = 5431837348180565162
     .subscription = Подписка
-    .subscription-icon = 💳
+    .subscription-icon = 💎
+    .subscription-icon-id = 5431887891355703774
     .subscriptions = Мои подписки
-    .subscriptions-icon = 💳
+    .subscriptions-icon = 💎
+    .subscriptions-icon-id = 5431887891355703774
     .purchase = Купить подписку
-    .purchase-icon = 💸
+    .purchase-icon = 💰
+    .purchase-icon-id = 5433718990532814817
     .promocode = Промокод
     .promocode-icon = 🎟
-    .referrals = Пригласить
+    .promocode-icon-id = 5431503878329774916
+    .referrals = Пригласить друга
     .referrals-icon = 👥
+    .referrals-icon-id = 5434067728992347183
     .legal = Документы
     .legal-icon = 📄
 
@@ -173,18 +186,24 @@ btn-devices =
     .rename-icon = ✏️
     .delete = Удалить
     .delete-icon = 🗑
+    .delete-icon-id = 5433693255088776864
     .clear-name = Сбросить имя
     .clear-name-icon = ↩️
     .delete-all = Удалить все устройства
     .delete-all-icon = 🗑
+    .delete-all-icon-id = 5433693255088776864
     .reissue = Перевыпустить подписку
     .reissue-icon = 🔄
+    .reissue-icon-id = 5431450139698962745
     .confirm-delete = Да, удалить
     .confirm-delete-icon = ✅
+    .confirm-delete-icon-id = 5433838236004820271
     .confirm-reissue = Да, сбросить
     .confirm-reissue-icon = ✅
+    .confirm-reissue-icon-id = 5433838236004820271
     .cancel-reissue = Нет
     .cancel-reissue-icon = ❌
+    .cancel-reissue-icon-id = 5433773811495378237
 
 msg-subscriptions-list =
     <b>💳 Мои подписки</b>
@@ -243,7 +262,8 @@ msg-referrals =
 
 btn-subscriptions =
     .purchase = Купить подписку
-    .purchase-icon = 💸
+    .purchase-icon = 💰
+    .purchase-icon-id = 5433718990532814817
     .item = { $status ->
         [ACTIVE] 🟢 { $plan_name } · до { $expire_at }
         [UNLIMITED] 🟢 { $plan_name } · бессрочно
@@ -255,9 +275,11 @@ btn-subscriptions =
 
 btn-subscription =
     .renew = Продлить
-    .renew-icon = 🔄
+    .renew-icon = 🔁
+    .renew-icon-id = 5433858061573858779
     .change = Изменить
-    .change-icon = 🔃
+    .change-icon = 🔀
+    .change-icon-id = 5433956609598464803
 
 msg-referrals-about =
     <b>❓ Как это работает?</b>
@@ -341,30 +363,42 @@ msg-referrals-redeem-target = Выберите подписку, к которо
 btn-referrals =
     .about = Подробнее о награде
     .about-icon = ❓
+    .about-icon-id = 5431426830911448115
     .copy = Ссылка для Telegram
     .copy-icon = 📋
+    .copy-icon-id = 5433724552515460070
     .copy-cabinet = Ссылка для браузера
     .copy-cabinet-icon = 🌐
+    .copy-cabinet-icon-id = 5431837348180565162
     .share = Пригласить
     .share-icon = 📩
+    .share-icon-id = 5433790699306787710
     .withdraw = Обменять баллы
-    .withdraw-icon = 💎
+    .withdraw-icon = ⭐
+    .withdraw-icon-id = 5431658449907789518
     .redeem = Обменять бонусные дни
     .redeem-icon = 🎁
+    .redeem-icon-id = 5431744001361352063
     .redeem-all = Все ({ $days })
     .redeem-all-icon = 🎁
+    .redeem-all-icon-id = 5431744001361352063
     .qr = QR-код
-    .qr-icon = 🧾
+    .qr-icon = 🔳
+    .qr-icon-id = 5431763569232355197
     .reset-code = Сбросить реф. ссылку
     .reset-code-icon = 🔄
+    .reset-code-icon-id = 5431450139698962745
     .confirm-reset-code = Да, создать
     .confirm-reset-code-icon = ✅
+    .confirm-reset-code-icon-id = 5433838236004820271
     .cancel-reset-code = Отмена
     .cancel-reset-code-icon = ❌
+    .cancel-reset-code-icon-id = 5433773811495378237
 
 btn-back =
     .general = Назад
     .general-icon = ⬅️
+    .general-icon-id = 5434137616700186409
 
 ntf-subscription =
     .gone = ❌ Эта подписка больше недоступна.
@@ -539,10 +573,13 @@ btn-purchase =
     }
     .back-plans = Назад к выбору плана
     .back-plans-icon = ⬅️
+    .back-plans-icon-id = 5434137616700186409
     .back-duration = Изменить длительность
     .back-duration-icon = ⬅️
+    .back-duration-icon-id = 5434137616700186409
     .back-method = Изменить способ оплаты
     .back-method-icon = ⬅️
+    .back-method-icon-id = 5434137616700186409
     .method = { $gateway } | { $price } { $currency_symbol }{ $min_amount ->
         [1] {" "}(минимальный платёж)
        *[other] { $markup ->
@@ -552,22 +589,31 @@ btn-purchase =
     }
     .pay = Оплатить
     .pay-icon = 💳
+    .pay-icon-id = 5433625699548179370
     .go-to-payment = Перейти к оплате
     .go-to-payment-icon = 💳
+    .go-to-payment-icon-id = 5433625699548179370
     .menu = Главное меню
-    .menu-icon = ↩️
+    .menu-icon = 🏠
+    .menu-icon-id = 5433682723828966023
     .link-renew = Продлить: { $subscription }
-    .link-renew-icon = 🔄
+    .link-renew-icon = 🔁
+    .link-renew-icon-id = 5433858061573858779
     .link-new = Купить новую
-    .link-new-icon = 💸
+    .link-new-icon = 💰
+    .link-new-icon-id = 5433718990532814817
     .confirm-new = Да, купить новую
     .confirm-new-icon = ✅
+    .confirm-new-icon-id = 5433838236004820271
     .cancel-new = Отмена
     .cancel-new-icon = ❌
+    .cancel-new-icon-id = 5433773811495378237
     .renew-instead = Продлить
-    .renew-instead-icon = 🔄
+    .renew-instead-icon = 🔁
+    .renew-instead-icon-id = 5433858061573858779
     .buy-another = Купить ещё одну
-    .buy-another-icon = 💸
+    .buy-another-icon = 💰
+    .buy-another-icon-id = 5433718990532814817
 
 msg-payment-result-success =
     <b>[✅](emoji:5433838236004820271) Оплата прошла успешно!</b>
@@ -585,11 +631,14 @@ msg-payment-result-canceled = <b>Оплата отменена.</b> Заказ �
 
 btn-payment-result =
     .subscription = Моя подписка
-    .subscription-icon = 💳
+    .subscription-icon = 💎
+    .subscription-icon-id = 5431887891355703774
     .retry = Попробовать снова
     .retry-icon = 🔄
+    .retry-icon-id = 5431450139698962745
     .menu = Главное меню
-    .menu-icon = ↩️
+    .menu-icon = 🏠
+    .menu-icon-id = 5433682723828966023
 
 gateway-method-name =
     .SBP = СБП
@@ -697,8 +746,10 @@ msg-promocode-confirm-will-replace = [⚠️](emoji:5431713747611722012) <i>У �
 btn-promocode =
     .confirm = Подтвердить
     .confirm-icon = ✅
+    .confirm-icon-id = 5433838236004820271
     .cancel = Отмена
     .cancel-icon = ❌
+    .cancel-icon-id = 5433773811495378237
 
 platform-icon =
     .ios = 🍎
@@ -731,6 +782,7 @@ btn-requirements =
     .subscribe-icon = ❤️
     .check = Подтвердить
     .check-icon = ✅
+    .check-icon-id = 5433838236004820271
 
 ntf-cabinet-login =
     .link = Нажмите кнопку, чтобы войти в веб-кабинет. Ссылка одноразовая и действует 5 минут.
@@ -808,7 +860,7 @@ inline-invite =
 
 btn-inline-invite =
     .start = [⚡](emoji:5431350621011746205) Подключиться
-    .start-icon = 🚀
+    .start-icon = ⚡
 
 frg-purchase-recurring-required = Этот способ оплаты работает только с автопродлением: включите его, чтобы оплатить.
 
