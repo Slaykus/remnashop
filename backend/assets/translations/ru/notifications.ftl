@@ -88,9 +88,9 @@ email-login-code = Код действует 10 минут.
 email-link-code = Введите его в кабинете, чтобы добавить эту почту к аккаунту. Код действует 10 минут.
     .title = Код для привязки почты: { $code }
 btn-customer-notification =
-    .renew = Продлить подписку
+    .renew = [🔄](emoji:5431450139698962745) Продлить подписку
     .renew-icon = 🔄
-    .buy = Купить подписку
+    .buy = [💳](emoji:5433625699548179370) Купить подписку
     .buy-icon = 💳
     .menu = К покупке
     .menu-icon = 💳
@@ -98,7 +98,7 @@ btn-customer-notification =
     .close-icon = ❌
     .connect = Подключиться
     .connect-icon = 🚀
-    .support = Перейти в поддержку
+    .support = [📩](emoji:5433790699306787710) Перейти в поддержку
     .support-icon = 📩
     .revoke-sessions = Завершить все сессии
     .revoke-sessions-icon = 🔒
@@ -170,7 +170,7 @@ ntf-customer-paid-order-not-fulfilled = Оплата { $money } получена
     .title = Выдача задерживается
     .emoji = ⏳
 ntf-customer-subscription-expiring = { $is_trial ->
-        [yes] Ваш пробный период закончится через { $span_unit ->
+        [yes] Ваш бесплатный пробник закончится через { $span_unit ->
         [day] { $span ->
             [one] { $span } день
             [few] { $span } дня
@@ -445,7 +445,7 @@ ntf-customer-promocode-discount-expiring = { $percent }% по промокоду
     }. Успейте оформить покупку.
     .title = Скидка скоро сгорит
     .emoji = ⏳
-ntf-customer-payments-restored = Возможность оплаты восстановлена! Теперь вы можете купить или продлить подписку. Спасибо за ожидание.
+ntf-customer-payments-restored = Платежи восстановлены! Теперь вы можете купить или продлить подписку. Спасибо за ожидание.
     .title = Оплата снова доступна
     .emoji = ❇️
 ntf-telegram-label =

@@ -1,5 +1,5 @@
 msg-main-menu =
-    <b>👤 Профиль</b>:
+    <b>[👤](emoji:5431484142955042536) Профиль</b>:
     <blockquote>
     • <b>ID</b>: <code>{ $user_id }</code>
     • <b>Имя</b>: { $user_name }
@@ -9,8 +9,8 @@ msg-main-menu =
     { $subscription_block }
 frg-menu-subscription =
     { $is_trial ->
-        [1] <b>🎁 Пробная подписка</b>:
-       *[0] <b>💳 Подписка</b>:
+        [1] <b>[🎁](emoji:5431744001361352063) Пробная подписка</b>:
+       *[0] <b>[💳](emoji:5431887891355703774) Подписка</b>:
     }
     { $status ->
         [ACTIVE]
@@ -58,7 +58,7 @@ frg-menu-no-subscription =
     У вас нет оформленной подписки.
 
     <i>{ $trial_available ->
-        [1] 🎁 Для вас доступен бесплатный пробник — нажмите кнопку ниже, чтобы его получить.
+        [1] [🎁](emoji:5431744001361352063) Для вас доступен бесплатный пробник — нажмите кнопку ниже, чтобы его получить.
        *[0] { $trial_paid ->
             [1] 🚀 Попробуйте сервис за { $trial_price } — нажмите кнопку ниже.
            *[0] ↘️ Чтобы купить доступ, нажмите «Купить подписку».
@@ -67,7 +67,7 @@ frg-menu-no-subscription =
     </blockquote>
 frg-subscription-status = { $status ->
         [ACTIVE] Активна
-        [LIMITED] Трафик исчерпан
+        [LIMITED] Исчерпан трафик
         [EXPIRED] Истекла
         [DISABLED] Отключена
         [DELETED] Удалена
@@ -85,11 +85,14 @@ frg-subscription-card-grace = • <b>Льготный период</b>{ $grace_u
 frg-subscription-traffic-limit = { $traffic_limit } ГБ
 msg-window-gone = Этот экран больше недоступен.
 msg-start-welcome = Добро пожаловать!
-msg-paysupport = Чтобы запросить возврат средств, напишите в поддержку.
-msg-menu-devices = Ваши устройства ({ $devices_max ->
-    [0] { $devices_current }
-   *[other] { $devices_current }/{ $devices_max }
-})
+msg-paysupport = 💸 <b>Чтобы запросить возврат, обратитесь в службу поддержки.</b>
+msg-menu-devices =
+    <b>[📱](emoji:5433608163196706522) Управление устройствами</b>
+
+    Подключено: { $devices_max ->
+        [0] { $devices_current }
+       *[other] { $devices_current } / { $devices_max }
+    }
 msg-menu-device =
     <b>{ $device_name }</b>
     Модель: { $device_model }
@@ -97,9 +100,21 @@ msg-menu-device =
     Приложение: { $device_app }
     Подключено: { $device_created_at_local }
 msg-menu-device-rename = Отправьте новое имя для «{ $device_name }» — до { $device_name_max_length } символов.
-msg-menu-devices-confirm-delete = Удалить это устройство?
-msg-menu-devices-confirm-delete-all = Удалить все устройства? Ссылка подключения сменится, все устройства потеряют доступ — каждое придётся подключать заново по новой ссылке.
-msg-menu-devices-confirm-reissue = Перевыпустить ссылку подключения? Старая ссылка перестанет работать.
+msg-menu-devices-confirm-delete = [🗑](emoji:5433693255088776864) <b>Подтвердите удаление устройства</b>
+msg-menu-devices-confirm-delete-all =
+    {"["}🗑](emoji:5433693255088776864) <b>Подтвердите удаление всех устройств</b>
+
+    Ссылка подключения сменится, все устройства потеряют доступ — каждое придётся подключать заново по новой ссылке.
+msg-menu-devices-confirm-reissue =
+    {"["}🔄](emoji:5431450139698962745) <b>Перевыпуск подписки</b>
+
+    {"["}⚠️](emoji:5431713747611722012) После сброса старая ссылка <b>перестанет работать</b> и все устройства придется заново переподключать.
+
+    Вам потребуется:
+    • Удалить старую подписку из приложения
+    • Добавить новую ссылку из раздела «Подключиться»
+
+    Вы уверены, что хотите сбросить ссылку?
 
 btn-menu =
     .connect = Подключиться
@@ -112,15 +127,15 @@ btn-menu =
        *[other] ВАША ПОДПИСКА НЕ РАБОТАЕТ
     }
     .connect-not-available-icon = ⚠️
-    .trial = Попробовать бесплатно
+    .trial = ПОПРОБОВАТЬ БЕСПЛАТНО
     .trial-icon = 🎁
-    .trial-paid = Пробный период — { $trial_price }
+    .trial-paid = ПОПРОБОВАТЬ ЗА { $trial_price }
     .trial-paid-icon = 🚀
     .devices = Устройства
     .devices-icon = 📱
     .support = Поддержка
     .support-icon = 🆘
-    .web-cabinet = Веб-кабинет
+    .web-cabinet = Личный кабинет
     .web-cabinet-icon = 🌐
     .subscription = Подписка
     .subscription-icon = 💳
@@ -130,7 +145,7 @@ btn-menu =
     .purchase-icon = 💸
     .promocode = Промокод
     .promocode-icon = 🎟
-    .referrals = Рефералы
+    .referrals = Пригласить
     .referrals-icon = 👥
     .legal = Документы
     .legal-icon = 📄
@@ -162,13 +177,13 @@ btn-devices =
     .clear-name-icon = ↩️
     .delete-all = Удалить все устройства
     .delete-all-icon = 🗑
-    .reissue = Перевыпустить ссылку
+    .reissue = Перевыпустить подписку
     .reissue-icon = 🔄
     .confirm-delete = Да, удалить
     .confirm-delete-icon = ✅
-    .confirm-reissue = Да, перевыпустить
+    .confirm-reissue = Да, сбросить
     .confirm-reissue-icon = ✅
-    .cancel-reissue = Отмена
+    .cancel-reissue = Нет
     .cancel-reissue-icon = ❌
 
 msg-subscriptions-list =
@@ -185,16 +200,16 @@ msg-subscriptions-connect =
     </blockquote>
 msg-subscription-card =
     { $is_trial ->
-        [1] <b>🎁 Пробная подписка</b>
+        [1] <b>[🎁](emoji:5431744001361352063) Пробная подписка</b>
        *[0] <b>{ $has_plan_icon ->
             [1] { $plan_icon }
-           *[0] 💳
+           *[0] [💳](emoji:5431887891355703774)
         } Подписка: { $plan_label }</b>
     }
     <blockquote>
     • <b>Статус</b>: { $status ->
         [ACTIVE] 🟢 Активна
-        [LIMITED] 🟡 Трафик исчерпан
+        [LIMITED] 🟡 Исчерпан трафик
         [EXPIRED] 🔴 Истекла
         [DISABLED] ⚫ Отключена
         [DELETED] Удалена
@@ -214,11 +229,11 @@ msg-subscription-card =
 
     { $auto_renew }
 msg-referrals =
-    <b>👥 Пригласить друзей</b>
+    <b>[👥](emoji:5434067728992347183) Пригласить друзей</b>
 
     Делитесь вашей уникальной ссылкой и получайте награды!
 
-    <b>📊 Статистика</b>:
+    <b>[📊](emoji:5431409921625205825) Статистика</b>:
     <blockquote>
     • <b>Приглашено вами</b>: { $referrals_level_1 }
     • <b>Приглашено вашими друзьями</b>: { $referrals_level_2 }
@@ -241,7 +256,7 @@ btn-subscriptions =
 btn-subscription =
     .renew = Продлить
     .renew-icon = 🔄
-    .change = Сменить план
+    .change = Изменить
     .change-icon = 🔃
 
 msg-referrals-about =
@@ -324,15 +339,15 @@ msg-referrals-redeem-target = Выберите подписку, к которо
     }:
 
 btn-referrals =
-    .about = Как это работает?
+    .about = Подробнее о награде
     .about-icon = ❓
     .copy = Ссылка для Telegram
     .copy-icon = 📋
     .copy-cabinet = Ссылка для браузера
     .copy-cabinet-icon = 🌐
-    .share = Поделиться ссылкой
+    .share = Пригласить
     .share-icon = 📩
-    .withdraw = Вывести баллы
+    .withdraw = Обменять баллы
     .withdraw-icon = 💎
     .redeem = Обменять бонусные дни
     .redeem-icon = 🎁
@@ -340,7 +355,7 @@ btn-referrals =
     .redeem-all-icon = 🎁
     .qr = QR-код
     .qr-icon = 🧾
-    .reset-code = Новая реферальная ссылка
+    .reset-code = Сбросить реф. ссылку
     .reset-code-icon = 🔄
     .confirm-reset-code = Да, создать
     .confirm-reset-code-icon = ✅
@@ -357,7 +372,7 @@ ntf-subscription =
 ntf-devices =
     .deleted = ✅ Устройство удалено.
     .all-deleted = ✅ Все устройства удалены.
-    .reissued = ✅ Ссылка подключения перевыпущена.
+    .reissued = ✅ Подписка успешно перевыпущена.
     .failed = ❌ Что-то пошло не так. Попробуйте позже.
     .delete-cooldown = ⏳ Удалить устройство можно будет через { $wait }.
     .delete-all-cooldown = ⏳ Удалить все устройства можно будет через { $wait }.
@@ -368,14 +383,14 @@ ntf-devices =
     .gone = ❌ Это устройство уже отключено.
 
 ntf-access =
-    .restricted = 🚧 Технические работы. Попробуйте позже.
-    .registration-disabled = ❌ Сервис недоступен для новых пользователей.
-    .invite-only = ❌ Сервис доступен только по приглашениям.
-    .payments-disabled = 🚧 Оплата временно недоступна! Вы получите уведомление после восстановления.
+    .restricted = 🚧 Бот находится на обслуживании. Попробуйте позже.
+    .registration-disabled = ❌ Регистрация новых пользователей отключена.
+    .invite-only = ❌ Регистрация доступна только по приглашению.
+    .payments-disabled = 🚧 Платежи временно недоступны! Вы получите уведомление после восстановления.
 
 ntf-common =
     .unknown-error = ❌ Что-то пошло не так. Попробуйте ещё раз.
-    .trial-unavailable = ⚠️ Пробный период недоступен.
+    .trial-unavailable = ⚠️ Пробная подписка временно недоступна.
     .trial-activated = ✅ Пробная подписка активирована.
     .connect-not-available = ⚠️ { $status ->
         [LIMITED] Вы израсходовали весь доступный объём трафика. { $is_trial ->
@@ -399,17 +414,17 @@ ntf-common =
 ntf-purchase =
     .stars-rejected = Этот заказ уже нельзя оплатить. Начните покупку заново.
     .plan-unavailable = ❌ Этот тариф больше недоступен — выберите другой.
-    .renew-unavailable = ⚠️ Этот тариф больше нельзя продлить — выберите другой.
+    .renew-unavailable = ❌ Текущий план устарел и недоступен для продления.
     .limit-reached = ❌ Достигнут лимит подписок.
     .method-unavailable = ❌ Этот способ оплаты сейчас недоступен.
     .discount-used = ⚠️ Скидка уже использована — проверьте новую цену.
     .price-changed = ⚠️ Цена изменилась — выберите срок ещё раз, чтобы увидеть новую сумму.
-    .failed = ❌ Не удалось создать платёж. Попробуйте позже.
-    .no-plans = ❌ Нет доступных тарифов.
-    .no-methods = ❌ Нет доступных способов оплаты.
+    .failed = ❌ Ошибка при создании платежа. Попробуйте позже.
+    .no-plans = ❌ В данный момент нет доступных планов.
+    .no-methods = ❌ В данный момент нет доступных платежных систем.
     .invalid-email = ❌ Это не похоже на адрес почты. Проверьте и отправьте ещё раз.
 
-msg-purchase-plan = <b>💳 Выберите тариф</b>
+msg-purchase-plan = <b>[📦](emoji:5431887363074728345) Выберите план</b>
 msg-purchase-duration =
     <b>⏳ Выберите длительность</b>
 
@@ -423,7 +438,7 @@ msg-purchase-email =
 
     Отправьте адрес почты сообщением — на него придёт чек об оплате.
 msg-purchase-method =
-    <b>💳 Выберите способ оплаты</b>
+    <b>[💳](emoji:5433625699548179370) Выберите способ оплаты</b>
 
     { $plan_details }
 
@@ -443,13 +458,13 @@ frg-purchase-plan =
     • <b>Длительность</b>: { $period }
     </blockquote>
 frg-purchase-discount = <i>Цены указаны с учётом вашей скидки { $percent }%</i>
-frg-purchase-plan-changed = <i>ℹ️ Условия тарифа изменились с момента покупки. После продления подписка перейдёт на новые условия — они указаны выше.</i>
+frg-purchase-plan-changed = <i>ℹ️ Условия плана изменились с момента последней покупки — актуальные данные указаны выше.</i>
 frg-purchase-type-notice = { $purchase_type ->
-        [RENEW] <i>⚠️ Текущая подписка будет <u>продлена</u> на выбранный срок.</i>
-       *[other] <i>⚠️ Текущая подписка будет <u>заменена</u> выбранным тарифом. Неиспользованная часть оплаты добавится к новому сроку.</i>
+        [RENEW] <i>[⚠️](emoji:5431713747611722012) Текущая подписка будет <u>продлена</u> на выбранный срок.</i>
+       *[other] <i>[⚠️](emoji:5431713747611722012) Текущая подписка будет <u>заменена</u> выбранным тарифом. Неиспользованная часть оплаты добавится к новому сроку.</i>
     }
 msg-purchase-confirm =
-    <b>🛒 { $purchase_type ->
+    <b>[🛒](emoji:5433718990532814817) { $purchase_type ->
         [RENEW] Подтверждение продления
         [CHANGE] Подтверждение смены тарифа
        *[other] Подтверждение покупки
@@ -518,17 +533,17 @@ msg-purchase-new-choice = У вас уже есть оплаченная под�
 msg-purchase-renew-choice = У вас уже есть оплаченная подписка { $plan_name }. Продлить её или купить ещё одну?
 
 btn-purchase =
-    .duration = { $period } — { $is_free ->
-        [1] Бесплатно
+    .duration = { $period } | { $is_free ->
+        [1] 🎁
        *[0] { $price } { $currency_symbol }
     }
-    .back-plans = Назад к выбору тарифа
+    .back-plans = Назад к выбору плана
     .back-plans-icon = ⬅️
     .back-duration = Изменить длительность
     .back-duration-icon = ⬅️
     .back-method = Изменить способ оплаты
     .back-method-icon = ⬅️
-    .method = { $gateway } — { $price } { $currency_symbol }{ $min_amount ->
+    .method = { $gateway } | { $price } { $currency_symbol }{ $min_amount ->
         [1] {" "}(минимальный платёж)
        *[other] { $markup ->
             [0] {""}
@@ -555,7 +570,7 @@ btn-purchase =
     .buy-another-icon = 💸
 
 msg-payment-result-success =
-    <b>✅ Оплата прошла успешно!</b>
+    <b>[✅](emoji:5433838236004820271) Оплата прошла успешно!</b>
 
     { $purchase_type ->
     [RENEW] Подписка { $plan_name } продлена.
@@ -563,7 +578,7 @@ msg-payment-result-success =
     *[NEW] Подписка { $plan_name } активирована. Чтобы начать пользоваться сервисом, нажмите «Подключиться» и следуйте инструкциям!
     }
 msg-payment-result-failed =
-    <b>❌ Произошла ошибка!</b>
+    <b>[❌](emoji:5433773811495378237) Произошла ошибка!</b>
 
     Не волнуйтесь, техподдержка уже уведомлена и свяжется с вами в ближайшее время. Приносим извинения за неудобства.
 msg-payment-result-canceled = <b>Оплата отменена.</b> Заказ больше не действует — можно оформить его заново.
@@ -587,8 +602,8 @@ gateway-method-name =
 
 gateway-name =
     .TELEGRAM_STARS = Telegram Stars
-    .YOOKASSA = YooKassa
-    .YOOMONEY = YooMoney
+    .YOOKASSA = ЮKassa
+    .YOOMONEY = ЮMoney
     .VALUTIX = Valutix
     .CRYPTOMUS = Cryptomus
     .HELEKET = Heleket
@@ -599,7 +614,7 @@ gateway-name =
     .PLATEGA = Platega
     .ROBOKASSA = RoboKassa
     .URLPAY = UrlPay
-    .WATA = Wata
+    .WATA = WATA
     .ROLLYPAY = RollyPay
     .ANTILOPAY = Antilopay
     .PAYPALYCH = Paypalych
@@ -623,29 +638,29 @@ ntf-referrals =
     .reset-cooldown = ⏳ Обновить реферальную ссылку можно будет через { $wait }.
 
 ntf-promocode =
-    .not-found = ❌ Промокод не найден.
-    .expired = ❌ Срок действия промокода истёк.
-    .already-activated = ❌ Вы уже активировали этот промокод.
+    .not-found = ❌ Промокод не найден или недействителен.
+    .expired = ❌ Срок действия промокода истек.
+    .already-activated = ❌ Вы уже активировали данный промокод.
     .discount-not-better = ⚠️ Промокод не применён: ваша текущая скидка такая же или больше.
-    .not-available = ❌ Этот промокод вам недоступен.
+    .not-available = ❌ Промокод недоступен.
     .no-target-subscription = ❌ У вас нет активной подписки, к которой можно применить этот промокод.
     .link-no-target = 🎁 Промокод { $code } добавляет дни, трафик или устройства к подписке, но подходящей подписки у вас пока нет. Введите его позже в разделе «Промокод».
-    .activated = ✅ Промокод активирован!
+    .activated = ✅ Промокод успешно активирован!
     .activation-failed = ❌ Не удалось активировать промокод. Попробуйте позже.
     .too-many-attempts = ⏳ Слишком много попыток. Попробуйте через минуту.
 
 msg-promocode-input =
-    <b>🎟 Промокод</b>
+    <b>[🎟](emoji:5431503878329774916) Промокод</b>
 
-    Отправьте промокод сообщением.
+    Введите промокод.
 msg-promocode-target =
     <b>🎟 Промокод</b>
 
     Выберите подписку, к которой применить промокод.
 msg-promocode-confirm =
-    <b>🎟 Промокод <code>{ $promo_code }</code></b>
+    <b>[🎟](emoji:5431503878329774916) Промокод <code>{ $promo_code }</code></b>
 
-    🎁 Вы получите: { $promo_reward_type ->
+    {"["}🎁](emoji:5431744001361352063) Вы получите: { $promo_reward_type ->
         [DURATION] <b>+{ $promo_reward } { $promo_reward ->
             [one] день
             [few] дня
@@ -671,27 +686,27 @@ msg-promocode-confirm =
     }
 
     { $promo_reward_type ->
-        [TRAFFIC] ⚠️ <i>Бонус сохранится при продлении, но сгорит при смене тарифа.</i>
-        [DEVICES] ⚠️ <i>Бонус сохранится при продлении, но сгорит при смене тарифа.</i>
+        [TRAFFIC] [⚠️](emoji:5431713747611722012) <i>Бонус сохранится при продлении, но сгорит при смене тарифа.</i>
+        [DEVICES] [⚠️](emoji:5431713747611722012) <i>Бонус сохранится при продлении, но сгорит при смене тарифа.</i>
        *[other] { "" }
     }
 
-    Нажмите «Применить» для активации.
-msg-promocode-confirm-will-replace = ⚠️ <i>Промокод заменит вашу текущую подписку.</i>
+    Нажмите «Подтвердить» для активации.
+msg-promocode-confirm-will-replace = [⚠️](emoji:5431713747611722012) <i>У вас уже есть активная подписка. Она будет заменена новым планом, текущий остаток дней и трафик будут сброшены.</i>
 
 btn-promocode =
-    .confirm = Применить
+    .confirm = Подтвердить
     .confirm-icon = ✅
     .cancel = Отмена
     .cancel-icon = ❌
 
 platform-icon =
-    .ios = 📱
+    .ios = 🍎
     .android = 🤖
-    .windows = 🖥
+    .windows = 🖥️
     .macos = 💻
     .linux = 🐧
-    .default = ❓
+    .default = 📱
 
 btn-broadcast =
     .unsubscribe = Отписаться от рассылки
@@ -705,16 +720,16 @@ ntf-broadcast =
     .start-required = Нажмите /start, чтобы продолжить.
 
 ntf-requirements =
-    .channel = Чтобы продолжить, подпишитесь на наш канал.
-    .channel-not-found = ⚠️ Пока не видим подписку. Подпишитесь и попробуйте ещё раз.
-    .trial-paused = Вы отписались от канала, поэтому пробный период приостановлен. Подпишитесь снова, чтобы продолжить.
-    .trial-resumed = Вы снова подписаны на канал — пробный период возобновлён.
+    .channel = ❇️ Подпишитесь на наш канал и получайте бесплатные дни, акции и новости. После подписки нажмите «Подтвердить».
+    .channel-not-found = ⚠️ Мы не видим вашу подписку на канал. Проверьте подписку и попробуйте снова.
+    .trial-paused = ⚠️ Пробный период приостановлен — вы отписались от канала. Подпишитесь снова, чтобы возобновить доступ.
+    .trial-resumed = ✅ Пробный период возобновлен.
     .trial-revoked = Вы отписались от канала, поэтому пробный период отозван. Повторная подписка на канал его не восстановит.
 
 btn-requirements =
-    .subscribe = Подписаться
+    .subscribe = Перейти в канал
     .subscribe-icon = ❤️
-    .check = Я подписался
+    .check = Подтвердить
     .check-icon = ✅
 
 ntf-cabinet-login =
@@ -781,16 +796,18 @@ time-unit =
 
 inline-invite =
     .title = Пригласить друга
-    .description = Нажмите, чтобы отправить пригласительную ссылку!
+    .description = Отправить приглашение с бесплатным доступом
     .message =
-        🚀 Привет! Хочешь стабильный и быстрый VPN?
+        {"["}🌧](emoji:5433621018033823459) { $bot_name }
 
-        { $bot_name } — поможет тебе с этим!
+        Когда в интернете портится погода — у тебя всё равно ясно.
 
-        ↘️ ЖМИ КНОПКУ И ПОПРОБУЙ БЕСПЛАТНО!
+        Его не нужно выключать: банки, маркетплейсы и такси открываются как обычно — приложение само пропускает их мимо туннеля.
+
+        {"["}🎁](emoji:5431744001361352063) Первые дни бесплатно.
 
 btn-inline-invite =
-    .start = Присоединиться
+    .start = [⚡](emoji:5431350621011746205) Подключиться
     .start-icon = 🚀
 
 frg-purchase-recurring-required = Этот способ оплаты работает только с автопродлением: включите его, чтобы оплатить.
