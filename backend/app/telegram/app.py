@@ -4,6 +4,7 @@ from loguru import logger
 
 from app.core.config import AppConfig
 from app.telegram.lifespan import lifespan
+from app.telegram.oauth_relay import register_oauth_relay
 from app.telegram.webhook import TelegramWebhookEndpoint
 
 
@@ -31,6 +32,7 @@ def get_app(
         dispatcher=dispatcher, secret_token=secret_token, media_dir=config.media_dir
     )
     endpoint.register(app=app, path=config.bot.webhook_path)
+    register_oauth_relay(app)
 
     app.state.telegram_webhook_endpoint = endpoint
     app.state.bot = bot

@@ -44,5 +44,7 @@ def build_live_app(
         bot_settings.secret_token.get_secret_value(),
         bot_settings.drop_pending_updates,
     )
+    # the RF OAuth relay forwards through the bot's own proxy
+    app.state.bot_proxy = bot_settings.proxy
     setup_fastapi_dishka(container, app)
     return app
