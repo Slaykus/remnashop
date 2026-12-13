@@ -23,7 +23,8 @@ from app.core.db.uow import UnitOfWork
 from app.core.enums import SubscriptionStatus
 from app.core.usecase import UseCase
 from app.core.utils.time import datetime_now
-from app.modules.notifications import BotTokenSource, send_telegram_text
+from app.modules.notifications.sources import BotTokenSource
+from app.modules.notifications.telegram import send_telegram_text
 from app.modules.users import UserRepository
 
 DISCOUNT_DAYS: Final[int] = 3
