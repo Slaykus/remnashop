@@ -41,7 +41,9 @@ async def list_partners(
     actor: Actor = Depends(require_admin),
 ) -> PartnerListResponse:
     partners = await use_case(actor, ListPartnersDto())
-    return PartnerListResponse(partners=partners)
+    return PartnerListResponse(
+        partners=[PartnerResponse.model_validate(p, from_attributes=True) for p in partners]
+    )
 
 
 @router.post("", response_model=PartnerResponse, status_code=201, responses=error_responses(409))
