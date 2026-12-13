@@ -9,6 +9,7 @@ from app.api.dependencies.public import (
     AuthContext,
     forbid_cabinet_proxy,
     get_auth_context,
+    get_cabinet_customer,
     get_current_session_id,
     get_current_user,
 )
@@ -39,14 +40,17 @@ from app.modules.cabinet_auth.api.schemas import (
     BotSignInRequest,
     CabinetAuthResponse,
     CabinetMethodsResponse,
+    ChangePasswordRequest,
     DeeplinkResponse,
     FirstTouchRequest,
+    ForgotPasswordRequest,
     OAuthAuthorizeRequest,
     OAuthAuthorizeResponse,
     OAuthCallbackRequest,
     OAuthSignInResponse,
     PasswordSignInRequest,
     RequestEmailCodeRequest,
+    ResetPasswordRequest,
     ReviewSignInRequest,
     TelegramDeeplinkRequest,
     TelegramWebAppLoginRequest,
@@ -71,6 +75,11 @@ from app.modules.cabinet_auth.usecases import (
     ReviewSignInUseCase,
     TelegramWebAppLoginUseCase,
     VerifyEmailCodeUseCase,
+)
+from app.modules.cabinet_auth.usecases.password_reset import (
+    ChangePasswordUseCase,
+    RequestPasswordResetUseCase,
+    ResetPasswordUseCase,
 )
 from app.modules.oauth import (
     OAuthFlowPurpose,
@@ -229,6 +238,52 @@ async def cabinet_password_sign_in(
         raise
     set_audience_cookies(response, issued, config.secure_cookies, SessionAudience.CABINET)
     return CabinetAuthResponse(access_token=issued.access_token, expires_in=TTL_15M)
+
+
+@router.post(
+    "/password/forgot",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[
+        Depends(rate_limit(key="cabinet_pw_forgot", limit=5, window_seconds=TIME_1M))
+    ],
+    responses=error_responses(503),
+)
+@inject
+async def cabinet_password_forgot(
+    body: ForgotPasswordRequest,
+    use_case: FromDishka[RequestPasswordResetUseCase],
+) -> None:
+    await use_case.system(body.login)
+
+
+@router.post(
+    "/password/reset",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[
+        Depends(rate_limit(key="cabinet_pw_reset", limit=10, window_seconds=TIME_1M))
+    ],
+    responses=error_responses(401),
+)
+@inject
+async def cabinet_password_reset(
+    body: ResetPasswordRequest,
+    use_case: FromDishka[ResetPasswordUseCase],
+) -> None:
+    await use_case.with_args(body.login, body.code, body.new_password).system(None)
+
+
+@router.post(
+    "/password/change",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=error_responses(401, 403),
+)
+@inject
+async def cabinet_password_change(
+    body: ChangePasswordRequest,
+    use_case: FromDishka[ChangePasswordUseCase],
+    actor: UserDto = Depends(get_cabinet_customer),
+) -> None:
+    await use_case.with_args(body.current_password, body.new_password)(actor, None)
 
 
 @router.post(

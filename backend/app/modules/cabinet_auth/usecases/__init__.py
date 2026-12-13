@@ -7,6 +7,11 @@ from app.modules.cabinet_auth.usecases.describe_bot_signin import DescribeBotSig
 from app.modules.cabinet_auth.usecases.get_cabinet_methods import GetCabinetMethodsUseCase
 from app.modules.cabinet_auth.usecases.issue_bot_signin_link import IssueBotSignInLinkUseCase
 from app.modules.cabinet_auth.usecases.password_sign_in import PasswordSignInUseCase
+from app.modules.cabinet_auth.usecases.password_reset import (
+    ChangePasswordUseCase,
+    RequestPasswordResetUseCase,
+    ResetPasswordUseCase,
+)
 from app.modules.cabinet_auth.usecases.request_deeplink import RequestDeeplinkUseCase
 from app.modules.cabinet_auth.usecases.request_email_code import RequestEmailCodeUseCase
 from app.modules.cabinet_auth.usecases.review_sign_in import ReviewSignInUseCase
@@ -23,6 +28,9 @@ __all__ = [
     "GetCabinetMethodsUseCase",
     "IssueBotSignInLinkUseCase",
     "PasswordSignInUseCase",
+    "ChangePasswordUseCase",
+    "RequestPasswordResetUseCase",
+    "ResetPasswordUseCase",
     "RequestDeeplinkUseCase",
     "RequestEmailCodeUseCase",
     "ReviewSignInUseCase",

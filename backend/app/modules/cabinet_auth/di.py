@@ -41,6 +41,9 @@ class CabinetAuthProvider(Provider):
         TelegramWebAppLoginUseCase,
         VerifyEmailCodeUseCase,
         PasswordSignInUseCase,
+        ChangePasswordUseCase,
+        RequestPasswordResetUseCase,
+        ResetPasswordUseCase,
     )
     cabinet_sign_in = provide(CabinetSignIn)
     legacy_password_repository = provide(LegacyPasswordRepository)

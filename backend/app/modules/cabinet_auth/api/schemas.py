@@ -97,6 +97,21 @@ class PasswordSignInRequest(BaseModel):
     _legal_locale = field_validator("legal_locale", mode="before")(known_locale)
 
 
+class ForgotPasswordRequest(BaseModel):
+    login: str = Field(max_length=255)
+
+
+class ResetPasswordRequest(BaseModel):
+    login: str = Field(max_length=255)
+    code: str = Field(pattern=r"^\d{6}$")
+    new_password: str = Field(min_length=8, max_length=1024)
+
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str = Field(max_length=1024)
+    new_password: str = Field(min_length=8, max_length=1024)
+
+
 class ReviewSignInRequest(BaseModel):
     login: str = Field(max_length=64)
     password: str = Field(max_length=1024)

@@ -8,11 +8,32 @@ sidecar and are checked here. Timing is kept uniform with a dummy target.
 
 import hashlib
 import hmac
+import secrets
 from typing import Final
 
 _DUMMY_HASH: Final[str] = (
     "scrypt$16384$8$1$3iwxPRaFhgkuspbRjZ9Srg$t03rWms5Y1agfpb43HVmcZ2bAl4Fhjdv6r8WHNCxoUNbhlOBIXAwovLBu_3NS6SGUGmVDxlumdGB39NT4cZZ7w"
 )
+
+
+def _b64url_encode(value: bytes) -> str:
+    import base64
+
+    return base64.urlsafe_b64encode(value).decode().rstrip("=")
+
+
+def hash_fork_password(password: str, crypt_key: str) -> str:
+    """The fork's web-cabinet hash format, for reset/change of legacy passwords."""
+    salt = secrets.token_bytes(16)
+    digest = hashlib.scrypt(
+        password=f"{password}:{crypt_key}".encode("utf-8"),
+        salt=salt,
+        n=16384,
+        r=8,
+        p=1,
+        dklen=64,
+    )
+    return f"scrypt$16384$8$1${_b64url_encode(salt)}${_b64url_encode(digest)}"
 
 
 def _b64url_decode(value: str) -> bytes:
