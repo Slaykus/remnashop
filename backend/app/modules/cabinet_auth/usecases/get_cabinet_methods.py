@@ -64,4 +64,5 @@ class GetCabinetMethodsUseCase:
             bot_username=username,
             # without email sign-in the code can't be sent
             email_required=email_sign_in and cabinet.email_required,
+            password=True,
         )

@@ -49,6 +49,7 @@ from app.modules.passkeys.api import router as passkeys_router
 from app.modules.plans.api import addons_router as plans_addons_router
 from app.modules.plans.api import admin_router as plans_admin_router
 from app.modules.plans.api import pricing_router as plans_pricing_router
+from app.modules.plans.api import public_router as plans_public_router
 from app.modules.promocodes.api import admin_router as promocodes_admin_router
 from app.modules.promocodes.api import public_router as promocodes_public_router
 from app.modules.promocodes.api import user_router as promocodes_user_router
@@ -99,6 +100,7 @@ ROUTERS: Final[tuple[APIRouter, ...]] = (
     plans_admin_router,
     plans_addons_router,
     plans_pricing_router,
+    plans_public_router,
     promocodes_admin_router,
     promocodes_public_router,
     promocodes_user_router,
@@ -167,6 +169,7 @@ CABINET_ROUTERS: Final[tuple[APIRouter, ...]] = (
     referrals_public_router,
     subscriptions_public_router,
     subscriptions_own_router,
+    plans_public_router,
     partners_cabinet_router,
     support_cabinet_router,
     gifts_cabinet_router,

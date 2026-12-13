@@ -25,6 +25,7 @@ class CabinetMethodsResponse(ResponseModel):
     captcha: Optional[CaptchaWidgetResponse]
     bot_username: Optional[str]
     email_required: bool
+    password: bool = False
 
     @field_validator("oauth", mode="before")
     @classmethod

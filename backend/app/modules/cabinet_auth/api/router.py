@@ -10,6 +10,7 @@ from app.api.dependencies.public import (
     forbid_cabinet_proxy,
     get_auth_context,
     get_cabinet_customer,
+    get_cabinet_user,
     get_current_session_id,
     get_current_user,
 )
@@ -281,7 +282,7 @@ async def cabinet_password_reset(
 async def cabinet_password_change(
     body: ChangePasswordRequest,
     use_case: FromDishka[ChangePasswordUseCase],
-    actor: UserDto = Depends(get_cabinet_customer),
+    actor: UserDto = Depends(get_cabinet_user),
 ) -> None:
     await use_case.with_args(body.current_password, body.new_password)(actor, None)
 
