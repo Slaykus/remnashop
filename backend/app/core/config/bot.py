@@ -18,6 +18,9 @@ class BotConfig(BaseConfig, env_prefix="BOT_"):
     api_url: str = "https://api.telegram.org"
     # a relay Telegram can reach when APP_DOMAIN is unreachable from outside
     webhook_domain: Optional[str] = None
+    # Outgoing long polling instead of the webhook: works where Telegram cannot
+    # deliver a webhook inbound (e.g. RU hosting). Stand/test use; default off.
+    polling: bool = False
 
     @field_validator("api_url")
     @classmethod

@@ -7,7 +7,7 @@ from functools import partial
 from typing import AsyncGenerator, Final, Optional
 
 from aiogram import Bot
-from aiogram.methods import GetWebhookInfo, SetWebhook
+from aiogram.methods import DeleteWebhook, GetWebhookInfo, SetWebhook
 from aiogram.types import WebhookInfo
 from aiogram_dialog import BgManagerFactory
 from dishka import AsyncContainer, Scope
@@ -86,25 +86,31 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         await (await startup_container.get(BotCommandsSync)).push(force=True)
 
         report_status = await startup_container.get(ReportBotStatusUseCase)
-        webhook_url = config.bot.webhook_url(config.domain).get_secret_value()
         # Telegram dates errors to the second
         webhook_set_at = datetime_now().replace(microsecond=0)
-        try:
-            await bot(
-                SetWebhook(
-                    url=webhook_url,
-                    secret_token=endpoint.secret_token,
-                    drop_pending_updates=app.state.drop_pending_updates,
-                    # chat_member is off unless asked for, and the channel guard needs it
-                    allowed_updates=endpoint.dispatcher.resolve_used_update_types(),
+        if config.bot.polling:
+            # outgoing long polling: drop any webhook so Telegram stops delivering
+            # to an unreachable URL; the polling loop starts after startup below
+            await bot(DeleteWebhook(drop_pending_updates=app.state.drop_pending_updates))
+            logger.info("BOT_POLLING enabled: webhook deleted, polling will start")
+        else:
+            webhook_url = config.bot.webhook_url(config.domain).get_secret_value()
+            try:
+                await bot(
+                    SetWebhook(
+                        url=webhook_url,
+                        secret_token=endpoint.secret_token,
+                        drop_pending_updates=app.state.drop_pending_updates,
+                        # chat_member is off unless asked for, and the channel guard needs it
+                        allowed_updates=endpoint.dispatcher.resolve_used_update_types(),
+                    )
                 )
-            )
-        except Exception as error:
-            await report_status.system(
-                ReportBotStatusDto(kind=BotStatusKind.WEBHOOK_FAILED, detail=str(error))
-            )
-            raise
-        logger.info(f"Webhook set to '{webhook_url}'")
+            except Exception as error:
+                await report_status.system(
+                    ReportBotStatusDto(kind=BotStatusKind.WEBHOOK_FAILED, detail=str(error))
+                )
+                raise
+            logger.info(f"Webhook set to '{webhook_url}'")
 
         me = await bot.get_me()
         await report_status.system(
@@ -124,9 +130,27 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     runtime_heartbeat_task = asyncio.create_task(
         poll_runtime_heartbeat(redis, "telegram", config.instance_name)
     )
-    webhook_check_task = asyncio.create_task(_report_webhook_error(bot, container, webhook_set_at))
+    webhook_check_task: Optional[asyncio.Task] = None
+    polling_task: Optional[asyncio.Task] = None
+    if config.bot.polling:
+        # start_polling emits the dispatcher startup/shutdown events itself
+        polling_task = asyncio.create_task(
+            endpoint.dispatcher.start_polling(
+                bot, allowed_updates=endpoint.dispatcher.resolve_used_update_types()
+            )
+        )
 
-    await endpoint.startup()
+        def _log_polling_error(task: asyncio.Task) -> None:
+            if not task.cancelled() and task.exception() is not None:
+                logger.error(f"Telegram polling task failed: {task.exception()!r}")
+
+        polling_task.add_done_callback(_log_polling_error)
+        logger.info("Telegram polling started")
+    else:
+        webhook_check_task = asyncio.create_task(
+            _report_webhook_error(bot, container, webhook_set_at)
+        )
+        await endpoint.startup()
 
     build = config.build
     reads_all = me.can_read_all_group_messages
@@ -169,12 +193,19 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     runtime_heartbeat_task.cancel()
     with contextlib.suppress(asyncio.CancelledError):
         await runtime_heartbeat_task
-    webhook_check_task.cancel()
-    with contextlib.suppress(asyncio.CancelledError):
-        await webhook_check_task
+    if webhook_check_task is not None:
+        webhook_check_task.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await webhook_check_task
     bot_signals_task.cancel()
     # a listener that died on its own must not stop the shutdown below
     with contextlib.suppress(asyncio.CancelledError, Exception):
         await bot_signals_task
-    await endpoint.shutdown()
+    if polling_task is not None:
+        # stop_polling makes start_polling emit shutdown and return on its own
+        await endpoint.dispatcher.stop_polling()
+        with contextlib.suppress(asyncio.CancelledError):
+            await polling_task
+    else:
+        await endpoint.shutdown()
     await container.close()
