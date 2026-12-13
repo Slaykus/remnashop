@@ -16,6 +16,15 @@ _LEGACY_ROLES: Final[dict[str, Role]] = {
     "DEV": Role.ADMIN,
     "OWNER": Role.ADMIN,
 }
+# the fork's extra roles: PARTNER sits below USER on purpose (not privileged),
+# ADVERTISER manages its own ad links; both become plain users, the feature
+# port re-grants their permissions. SYSTEM maps to the upstream SYSTEM role.
+_FORK_ROLES: Final[dict[str, Role]] = {
+    **_LEGACY_ROLES,
+    "PARTNER": Role.USER,
+    "ADVERTISER": Role.USER,
+    "SYSTEM": Role.SYSTEM,
+}
 _COPIED: Final[tuple[str, ...]] = (
     "id",
     "telegram_id",
@@ -76,7 +85,9 @@ def transform_users(
     bot_owner_id: Optional[int],
     live_subscription_user_ids: set[int],
     report: MigrationReport,
+    fork: bool = False,
 ) -> list[dict[str, Any]]:
+    roles = _FORK_ROLES if fork else _LEGACY_ROLES
     owner_id = pick_owner_id(rows, bot_owner_id)
     if owner_id is None:
         report.notes.append("No owner in the legacy data: create one via POST /auth/bootstrap")
@@ -88,13 +99,14 @@ def transform_users(
     }
 
     result: list[dict[str, Any]] = []
+    pseudo_normalized = 0
     for row in rows:
         user_id = int(row["id"])
         legacy_role = str(row["role"])
-        if legacy_role not in _LEGACY_ROLES:
+        if legacy_role not in roles:
             report.skip(_TABLE, str(user_id), f"unsupported legacy role {legacy_role}")
             continue
-        role = Role.OWNER if user_id == owner_id else _LEGACY_ROLES[legacy_role]
+        role = Role.OWNER if user_id == owner_id else roles[legacy_role]
 
         email: Optional[str] = None
         if row.get("email"):
@@ -123,5 +135,14 @@ def transform_users(
             referral_code=code,
             points=Decimal(row.get("points") or 0),
         )
+        if fork and item["telegram_id"] is not None and int(item["telegram_id"]) < 0:
+            # the fork's web cabinet stored a pseudo telegram_id = -user.id;
+            # upstream must see a cabinet account without Telegram
+            pseudo_normalized += 1
+            item["telegram_id"] = None
         result.append(item)
+    if pseudo_normalized:
+        report.notes.append(
+            f"users: {pseudo_normalized} web accounts' pseudo telegram_id (-id) set to NULL"
+        )
     return result

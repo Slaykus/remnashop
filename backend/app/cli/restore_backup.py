@@ -4,7 +4,7 @@ from typing import Callable, Final, Optional
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.cli.audit import record_rescue
-from app.cli.legacy.schema import LEGACY_REVISIONS, current_revision
+from app.cli.legacy.schema import accepted_revisions, current_revision
 from app.core.config import AppConfig
 from app.core.constants import BACKUP_DIR
 from app.core.db.standalone import standalone_session
@@ -91,7 +91,7 @@ async def run_restore(
 async def _finish_restore(config: AppConfig) -> str:
     """Records the restore where the schema has an audit log; returns the next step."""
     revision = await _restored_revision(config)
-    if revision in LEGACY_REVISIONS:
+    if revision in accepted_revisions():
         return _LEGACY_RESTORED.format(revision=revision)
     await _record_restore(config)
     async with standalone_session(config) as session:

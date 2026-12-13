@@ -51,11 +51,20 @@ async def fetch_panel_index(sdk: RemnawaveSDK, page_size: int = _PAGE_SIZE) -> P
 
 
 def resolve_panel_id(
-    *, url: Optional[str], telegram_id: Optional[int], user_id: int, index: PanelIndex
+    *,
+    url: Optional[str],
+    telegram_id: Optional[int],
+    user_id: int,
+    index: PanelIndex,
+    numeric_id: Optional[int] = None,
 ) -> tuple[Optional[int], str]:
     segments = [part for part in urlparse(url or "").path.split("/") if part]
     if segments and (found := index.by_short_uuid.get(segments[-1])) is not None:
         return found, "shortUuid"
+
+    # the fork's 3.x bridge already resolved the panel's numeric id
+    if numeric_id is not None and int(numeric_id) in index.status:
+        return int(numeric_id), "numericId"
 
     username = f"rs_{telegram_id}" if telegram_id is not None else f"rs_web_{user_id}"
     if (found := index.by_username.get(username)) is not None:

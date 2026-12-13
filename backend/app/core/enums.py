@@ -148,6 +148,9 @@ class PurchaseType(UpperStrEnum):
     NEW = auto()
     RENEW = auto()
     CHANGE = auto()
+    # fork extensions: a paid device add-on purchase and a paid traffic reset
+    DEVICES = auto()
+    TRAFFIC_RESET = auto()
 
 
 class PurchaseChannel(UpperStrEnum):

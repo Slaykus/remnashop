@@ -49,16 +49,26 @@ def transform_transactions(
     rates: Mapping[Currency, Decimal],
     report: MigrationReport,
     plan_codes: Optional[Mapping[int, str]] = None,
+    fork: bool = False,
 ) -> list[dict[str, Any]]:
     result: list[dict[str, Any]] = []
     unrated: list[Currency] = []
+    failed_paid = 0
     for row in sorted(rows, key=lambda r: int(r["id"])):
         pricing = row["pricing"]
         base_price = Decimal(str(pricing["original_amount"]))
         final_price = Decimal(str(pricing["final_amount"]))
         discount_percent = int(pricing.get("discount_percent") or 0)
         currency = Currency(row["currency"])
-        status = _status(str(row["status"]))
+        raw_status = str(row["status"])
+        status = _status(raw_status)
+        # the fork's FAILED means "paid, fulfillment failed" (set only after the
+        # payment was confirmed); upstream FAILED means unpaid. Keep the money
+        # counted: PAID with fulfilled_at NULL for the reconcile sweep to finish.
+        fork_failed_paid = fork and raw_status == "FAILED"
+        if fork_failed_paid:
+            status = TransactionStatus.PAID
+            failed_paid += 1
 
         anchor_base = _to_anchor(base_price, currency, anchor_currency, rates)
         anchor_final = _to_anchor(final_price, currency, anchor_currency, rates)
@@ -73,6 +83,14 @@ def transform_transactions(
         public_code = (plan_codes or {}).get(snapshot_plan_id, "")
 
         item = {column: row[column] for column in _COPIED if column in row}
+        channel = (
+            PurchaseChannel.CABINET
+            if int(row["user_id"]) in cabinet_user_ids
+            else PurchaseChannel.BOT
+        )
+        if fork and row.get("source") in ("bot", "web"):
+            # the fork recorded the channel explicitly; trust it over the heuristic
+            channel = PurchaseChannel.BOT if row["source"] == "bot" else PurchaseChannel.CABINET
         item.update(
             plan_id=plan_id,
             plan_snapshot=convert_plan_snapshot(
@@ -81,12 +99,12 @@ def transform_transactions(
             previous_plan_snapshot=None,
             duration_days=int(old_snapshot.get("duration") or 0),
             currency=currency,
-            channel=(
-                PurchaseChannel.CABINET
-                if int(row["user_id"]) in cabinet_user_ids
-                else PurchaseChannel.BOT
+            channel=channel,
+            gateway_type=(
+                PaymentGatewayType(row["gateway_type"])
+                if row.get("gateway_type") is not None
+                else None
             ),
-            gateway_type=PaymentGatewayType(row["gateway_type"]),
             external_payment_id=None,
             status=status,
             base_price=base_price,
@@ -101,17 +119,32 @@ def transform_transactions(
             anchor_unrated=anchor_unrated,
             idempotency_key=str(row["payment_id"]),
             expires_at=row["created_at"],
-            fulfilled_at=row["updated_at"] if status is TransactionStatus.PAID else None,
+            fulfilled_at=(
+                row["updated_at"]
+                if status is TransactionStatus.PAID and not fork_failed_paid
+                else None
+            ),
             # an old order's updated_at is its paid moment until a refund moves it
             paid_at=_paid_at(row, status),
             target_subscription_id=_known(row.get("target_subscription_id"), subscription_ids),
             fulfilled_subscription_id=_known(
                 row.get("fulfilled_subscription_id"), subscription_ids
             ),
+            is_gift=bool(row.get("is_gift")),
         )
+        if fork_failed_paid:
+            report.notes.append(
+                f"transactions #{row['id']}: fork FAILED (paid, unfulfilled) kept as PAID "
+                "with fulfilled_at NULL — reconcile must finish or refund it"
+            )
         result.append(item)
 
     report.count(_TABLE, len(rows), len(result))
+    if failed_paid:
+        report.notes.append(
+            f"transactions: {failed_paid} fork FAILED orders kept as PAID unfulfilled "
+            "(money received, delivery failed) — review them in the dashboard"
+        )
     if unrated:
         currencies = ", ".join(sorted({currency.value for currency in unrated}))
         report.notes.append(

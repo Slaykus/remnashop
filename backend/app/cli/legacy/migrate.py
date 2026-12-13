@@ -19,10 +19,13 @@ from app.cli.legacy.plans import transform_plans
 from app.cli.legacy.promocodes import transform_promocodes
 from app.cli.legacy.referrals import transform_referrals
 from app.cli.legacy.report import MigrationReport
+from app.cli.legacy.fork_sidecars import transfer_fork_sidecars
 from app.cli.legacy.schema import (
     LEGACY_HEAD,
-    LEGACY_REVISIONS,
+    accepted_revisions,
     current_revision,
+    expected_head,
+    fork_mode,
     new_chain_revisions,
     record_origin,
     recorded_origin,
@@ -39,6 +42,8 @@ from app.cli.legacy.users import transform_users
 from app.core.db.base import BaseSql
 from app.core.db.models import (
     AccessSettings,
+    AddOn,
+    AddOnEntitlement,
     AdLink,
     AdLinkAttribution,
     BotRequirements,
@@ -98,9 +103,9 @@ def _check_revision(revision: Optional[str]) -> None:
         raise LegacyMigrationError("No old-version database found: alembic_version is missing")
     if revision in new_chain_revisions():
         raise LegacyMigrationError("The database is already on the new schema")
-    if revision not in LEGACY_REVISIONS:
+    if revision not in accepted_revisions():
         raise LegacyMigrationError(
-            f"Database revision {revision} is newer than supported ({LEGACY_HEAD})"
+            f"Database revision {revision} is newer than supported ({expected_head()})"
         )
 
 
@@ -139,14 +144,17 @@ async def legacy_origin(connection: AsyncConnection) -> Optional[str]:
 
 
 async def upgrade_legacy_schema(engine: AsyncEngine) -> str:
-    """Brings public up to LEGACY_HEAD, a commit per migration; returns the original revision."""
+    """Brings public up to LEGACY_HEAD, a commit per migration; returns the original revision.
+    The fork chain is already at its head: the vanilla upgrade is skipped (its revision
+    ids 0040-0046 mean different migrations on the fork and would corrupt the schema)."""
     async with engine.connect() as connection:
         _check_revision(await current_revision(connection))
         original = await legacy_origin(connection)
         assert original is not None
         await record_origin(connection, "public", original)
         await connection.commit()
-        await connection.run_sync(upgrade_legacy)
+        if not fork_mode():
+            await connection.run_sync(upgrade_legacy)
     return original
 
 
@@ -255,27 +263,51 @@ async def migrate(
     original_revision: str,
 ) -> MigrationResult:
     report = MigrationReport()
-    if original_revision != LEGACY_HEAD:
+    fork = fork_mode()
+    head = expected_head()
+    if fork:
+        report.notes.append(
+            f"Fork schema at {original_revision} (head {head}): vanilla legacy upgrade skipped"
+        )
+    elif original_revision != LEGACY_HEAD:
         report.notes.append(f"Old schema upgraded from {original_revision} to {LEGACY_HEAD}")
 
-    async with engine.begin() as connection:
+    async def _prepare(connection: AsyncConnection) -> None:
         revision = await current_revision(connection)
-        if revision != LEGACY_HEAD or await _legacy_schema_exists(connection):
+        if revision != head or await _legacy_schema_exists(connection):
             raise LegacyMigrationError(
-                f"Expected an old-version database at {LEGACY_HEAD}, found {revision}"
+                f"Expected an old-version database at {head}, found {revision}"
             )
         await connection.execute(text("ALTER SCHEMA public RENAME TO legacy"))
         await record_origin(connection, "legacy", original_revision)
         await connection.execute(text("CREATE SCHEMA public"))
         await connection.run_sync(_create_new_schema)
 
-        owner_migrated = await _transfer(
-            connection,
-            panel_index=panel_index,
-            crypt_key=crypt_key,
-            bot_owner_id=bot_owner_id,
-            report=report,
-        )
+    if fork:
+        # the fork migration adds enum labels (DEVICES/TRAFFIC_RESET) that the
+        # transfer inserts in the same run: Postgres forbids using a new label
+        # in the transaction that added it, so the schema commits first
+        async with engine.begin() as connection:
+            await _prepare(connection)
+        async with engine.begin() as connection:
+            owner_migrated = await _transfer(
+                connection,
+                panel_index=panel_index,
+                crypt_key=crypt_key,
+                bot_owner_id=bot_owner_id,
+                report=report,
+                fork=True,
+            )
+    else:
+        async with engine.begin() as connection:
+            await _prepare(connection)
+            owner_migrated = await _transfer(
+                connection,
+                panel_index=panel_index,
+                crypt_key=crypt_key,
+                bot_owner_id=bot_owner_id,
+                report=report,
+            )
 
     return MigrationResult(
         report=report, owner_migrated=owner_migrated, original_revision=original_revision
@@ -289,6 +321,7 @@ async def _transfer(
     crypt_key: str,
     bot_owner_id: Optional[int],
     report: MigrationReport,
+    fork: bool = False,
 ) -> bool:
     settings_rows = await _read(connection, "settings")
     settings = transform_settings(settings_rows[0], report) if settings_rows else None
@@ -314,6 +347,7 @@ async def _transfer(
     plan_codes = {int(plan["id"]): str(plan["public_code"]) for plan in legacy_plans}
 
     legacy_users = await _read(connection, "users")
+    device_entitlements: list[dict[str, Any]] = []
     subscriptions = transform_subscriptions(
         await _read(connection, "subscriptions"),
         users={int(user["id"]): user for user in legacy_users},
@@ -328,6 +362,8 @@ async def _transfer(
         last_payments=_last_payments(legacy_transactions),
         anchor_currency=anchor,
         report=report,
+        fork=fork,
+        entitlements_out=device_entitlements if fork else None,
     )
     users = transform_users(
         legacy_users,
@@ -338,6 +374,7 @@ async def _transfer(
             if sub["status"] is not SubscriptionStatus.DELETED
         },
         report=report,
+        fork=fork,
     )
     report.count("users", len(legacy_users), len(users))
     _set_locales(users, report)
@@ -359,6 +396,7 @@ async def _transfer(
         rates={},
         report=report,
         plan_codes=plan_codes,
+        fork=fork,
     )
     report.count("transactions", len(legacy_transactions), len(transactions))
 
@@ -383,12 +421,15 @@ async def _transfer(
     oauth = transform_oauth(_owned(legacy_oauth, user_ids, "user_oauth_providers", report), report)
     report.count("user_oauth_providers", len(legacy_oauth), len(oauth))
 
+    legacy_addons: list[dict[str, Any]] = []
     promocodes, activations = transform_promocodes(
         await _read(connection, "promocodes"),
         await _read(connection, "promocode_activations"),
         plan_ids=plan_ids,
         user_ids=user_ids,
         report=report,
+        fork=fork,
+        addons_out=legacy_addons if fork else None,
     )
     referrals, rewards = transform_referrals(
         [
@@ -399,8 +440,16 @@ async def _transfer(
         user_ids=user_ids,
         subscription_ids=subscription_ids,
         report=report,
+        fork=fork,
     )
     gateways = transform_gateways(legacy_gateways, crypt_key=crypt_key, report=report)
+
+    # entitlements must point at subscriptions that survived the owned-filter
+    device_entitlements = [
+        row for row in device_entitlements if int(row["subscription_id"]) in subscription_ids
+    ]
+    if fork and device_entitlements:
+        report.count("addon_entitlements", len(device_entitlements), len(device_entitlements))
 
     batches: list[tuple[type[BaseSql], Sequence[Mapping[str, Any]]]] = [
         (Plan, plans.plans),
@@ -412,7 +461,9 @@ async def _transfer(
         (OAuthIdentity, oauth),
         (Subscription, subscriptions),
         (CreditSegment, credit_segments(subscriptions)),
+        (AddOnEntitlement, device_entitlements),
         (Transaction, transactions),
+        (AddOn, legacy_addons),
         (Promocode, promocodes),
         (PromocodeActivation, activations),
         (Referral, referrals),
@@ -435,4 +486,16 @@ async def _transfer(
     await _set_sequences(
         connection, (model.__tablename__ for model, rows in batches if rows and "id" in rows[0])
     )
+    if fork:
+        await transfer_fork_sidecars(
+            connection,
+            user_ids=user_ids,
+            transaction_ids={int(row["id"]) for row in transactions},
+            ad_link_ids=ad_link_ids,
+            report=report,
+        )
+        await _set_sequences(
+            connection,
+            ("partners", "partner_payouts", "partner_earnings", "user_node_quota", "ad_link_clicks"),
+        )
     return owner_migrated

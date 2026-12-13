@@ -20,7 +20,13 @@ from app.cli.legacy.migrate import (
 )
 from app.cli.legacy.panel import fetch_panel_index
 from app.cli.legacy.rollback import rollback
-from app.cli.legacy.schema import LEGACY_HEAD, LEGACY_REVISIONS, current_revision
+from app.cli.legacy.schema import (
+    LEGACY_HEAD,
+    accepted_revisions,
+    current_revision,
+    expected_head,
+    fork_mode,
+)
 from app.core.config import AppConfig
 from app.core.constants import BACKUP_DIR, DATETIME_FILE_FORMAT
 from app.core.db.standalone import connect_args
@@ -144,7 +150,7 @@ async def _migrate(config: AppConfig, engine: AsyncEngine) -> tuple[MigrationRes
     async with engine.connect() as connection:
         revision = await current_revision(connection)
         original = await legacy_origin(connection)
-    if revision not in LEGACY_REVISIONS or original is None:
+    if revision not in accepted_revisions() or original is None:
         raise LegacyMigrationError(f"Nothing to migrate: database revision is {revision}")
 
     async with _panel_client(config) as client:
@@ -206,6 +212,12 @@ async def run_auto_migration(config: AppConfig) -> None:
 
 def failure_message(error: Exception, original: str, backup: Path) -> str:
     message = f"Migration failed: {error}. The old version ran on revision {original}."
+    if fork_mode():
+        return (
+            f"{message} The fork schema is never upgraded: the old data is untouched in "
+            f'schema \'legacy\'. Roll back with "Roll back the migration" in the CLI, '
+            f'or use "Restore backup" with {backup}. {_RETRY}'
+        )
     if original != LEGACY_HEAD:
         return (
             f"{message} Its schema may now be upgraded to {LEGACY_HEAD}, which the old image "
@@ -246,20 +258,21 @@ async def run_rollback(config: AppConfig) -> None:
 
 
 def rollback_advice(original: Optional[str], directory: Path) -> str:
-    if original == LEGACY_HEAD:
+    head = expected_head()
+    if original == head:
         return (
             f"The database is back on the old schema. {_STOP_NEW_STACK} Then start the old image."
         )
     if original is None:
         return (
             "The revision the old version ran on was not recorded. If it was below "
-            f'{LEGACY_HEAD}, use "Restore backup" with the oldest pre-migration backup in '
+            f'{head}, use "Restore backup" with the oldest pre-migration backup in '
             f"{directory}; otherwise start the old image. {_STOP_NEW_STACK}"
         )
     backup = oldest_pre_migration_backup(original, directory)
     where = backup.name if backup is not None else f"the {original} pre-migration backup"
     return (
         f"The old version ran on revision {original}, but the database is now at "
-        f'{LEGACY_HEAD}: the old image cannot start on it. Use "Restore backup" with '
+        f'{head}: the old image cannot start on it. Use "Restore backup" with '
         f"{where} instead, then start the old image. {_STOP_NEW_STACK}"
     )

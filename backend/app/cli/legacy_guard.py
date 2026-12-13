@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 
 from app.cli.legacy.errors import LegacyMigrationError
 from app.cli.legacy.run import run_auto_migration
-from app.cli.legacy.schema import LEGACY_REVISIONS, current_revision, new_chain_revisions
+from app.cli.legacy.schema import accepted_revisions, current_revision, new_chain_revisions
 from app.core.config import AppConfig
 from app.core.db.standalone import connect_args
 from app.core.logger import setup_logger
@@ -29,7 +29,7 @@ class StartAction(StrEnum):
 def start_action(revision: Optional[str], new_revisions: frozenset[str]) -> StartAction:
     if revision is None or revision in new_revisions:
         return StartAction.START
-    if revision in LEGACY_REVISIONS:
+    if revision in accepted_revisions():
         return StartAction.MIGRATE
     # an unknown revision would loop the pre-migration dump and alembic on every restart
     return StartAction.REFUSE

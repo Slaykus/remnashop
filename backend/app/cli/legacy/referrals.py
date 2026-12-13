@@ -13,6 +13,7 @@ def transform_referrals(
     user_ids: set[int],
     subscription_ids: set[int],
     report: MigrationReport,
+    fork: bool = False,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     referral_rows: list[dict[str, Any]] = []
     for referral in sorted(referrals, key=lambda r: int(r["id"])):
@@ -32,19 +33,28 @@ def transform_referrals(
 
     referral_ids = {row["id"] for row in referral_rows}
     reward_rows: list[dict[str, Any]] = []
+    unissued = 0
     for reward in sorted(rewards, key=lambda r: int(r["id"])):
-        if not reward["is_issued"]:
+        issued = bool(reward["is_issued"])
+        if not issued and not fork:
             report.skip("referral_rewards", str(reward["id"]), "not issued")
             continue
         if reward["referral_id"] not in referral_ids:
             report.skip("referral_rewards", str(reward["id"]), "referral not migrated")
             continue
+        if not issued:
+            # fork: an unissued reward is an owed obligation, keep it with a
+            # marker; the ported reward code must treat legacy-unissued:* as
+            # pending, and retro-grant must never pay these keys twice
+            unissued += 1
         reward_rows.append(
             {
                 "id": reward["id"],
                 "referral_id": reward["referral_id"],
                 "referrer_id": reward["user_id"] if reward["user_id"] in user_ids else None,
-                "payment_key": f"legacy:{reward['id']}",
+                "payment_key": (
+                    f"legacy:{reward['id']}" if issued else f"legacy-unissued:{reward['id']}"
+                ),
                 "type": ReferralRewardType(reward["type"]),
                 "amount": Decimal(reward["amount"]),
                 "created_at": reward["created_at"],
@@ -54,4 +64,9 @@ def transform_referrals(
 
     report.count("referrals", len(referrals), len(referral_rows))
     report.count("referral_rewards", len(rewards), len(reward_rows))
+    if unissued:
+        report.notes.append(
+            f"referral_rewards: {unissued} unissued fork rewards carried with "
+            "payment_key 'legacy-unissued:<id>' — owed, not yet granted"
+        )
     return referral_rows, reward_rows

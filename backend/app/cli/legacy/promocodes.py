@@ -1,8 +1,9 @@
 from collections.abc import Mapping, Sequence
-from typing import Any, Final
+from decimal import Decimal
+from typing import Any, Final, Optional
 
 from app.cli.legacy.report import MigrationReport
-from app.core.enums import PromocodeAvailability, PromocodeRewardType
+from app.core.enums import AddOnType, PromocodeAvailability, PromocodeRewardType
 
 _COPIED: Final[tuple[str, ...]] = (
     "id",
@@ -24,6 +25,8 @@ def transform_promocodes(
     plan_ids: set[int],
     user_ids: set[int],
     report: MigrationReport,
+    fork: bool = False,
+    addons_out: Optional[list[dict[str, Any]]] = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     promo_rows: list[dict[str, Any]] = []
     for promo in sorted(promos, key=lambda p: int(p["id"])):
@@ -44,6 +47,32 @@ def transform_promocodes(
                     f"promocodes: #{promo['id']} '{promo['code']}' rewards a missing plan, "
                     "deactivated"
                 )
+        elif (
+            fork
+            and reward_type in (PromocodeRewardType.TRAFFIC, PromocodeRewardType.DEVICES)
+            and addons_out is not None
+        ):
+            # the fork stored the reward amount without a catalog entry; upstream
+            # activation resolves an AddOn, so synthesize an inactive catalog row
+            addon_id = int(promo["id"])
+            addons_out.append(
+                {
+                    "id": addon_id,
+                    "name": f"legacy-{reward_type.value.lower()}-{promo['code']}",
+                    "type": AddOnType(reward_type.value),
+                    "amount": int(promo["reward"] or 0),
+                    "base_price": Decimal("1.00"),
+                    "order_index": 0,
+                    "is_active": False,
+                    "created_at": promo["created_at"],
+                    "updated_at": promo["updated_at"],
+                }
+            )
+            item.update(reward_addon_id=addon_id)
+            report.notes.append(
+                f"promocodes: #{promo['id']} '{promo['code']}' {reward_type.value} reward "
+                f"of {promo['reward']} linked to synthesized inactive addon #{addon_id}"
+            )
         promo_rows.append(item)
 
     promo_ids = {row["id"] for row in promo_rows}

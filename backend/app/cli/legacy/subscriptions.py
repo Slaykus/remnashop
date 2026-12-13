@@ -8,7 +8,7 @@ from app.cli.legacy.panel import PanelIndex, resolve_panel_id
 from app.cli.legacy.plans import strip_leading_emoji
 from app.cli.legacy.report import MigrationReport
 from app.core.constants import TIME_1D
-from app.core.enums import CreditSegmentKind, Currency, SubscriptionStatus
+from app.core.enums import AddOnType, CreditSegmentKind, Currency, SubscriptionStatus
 from app.modules.subscriptions import is_unlimited_expiry
 
 _TABLE: Final[str] = "subscriptions"
@@ -181,6 +181,8 @@ def transform_subscriptions(
     last_payments: Mapping[tuple[int, int], tuple[Decimal, Currency]],
     anchor_currency: Currency,
     report: MigrationReport,
+    fork: bool = False,
+    entitlements_out: Optional[list[dict[str, Any]]] = None,
 ) -> list[dict[str, Any]]:
     result: list[dict[str, Any]] = []
     live_panel_ids: dict[int, int] = {}
@@ -198,7 +200,11 @@ def transform_subscriptions(
             report.skip(_TABLE, str(sub_id), f"user {user_id} not migrated")
             continue
         panel_id, reason = resolve_panel_id(
-            url=row.get("url"), telegram_id=user.get("telegram_id"), user_id=user_id, index=index
+            url=row.get("url"),
+            telegram_id=user.get("telegram_id"),
+            user_id=user_id,
+            index=index,
+            numeric_id=row.get("user_remna_numeric_id") if fork else None,
         )
         if panel_id is None:
             report.skip(_TABLE, str(sub_id), f"panel user not found: {reason}")
@@ -244,6 +250,38 @@ def transform_subscriptions(
         # entered by the old app: the sweep must not finish the entry again
         item["grace_started_at"] = item["expire_at"] if item["grace_until"] is not None else None
         in_grace += item["grace_until"] is not None
+        if fork and status is not SubscriptionStatus.DELETED:
+            # the fork's device_limit is the TOTAL (plan base + bought extras +
+            # admin gifts); upstream keeps the base here and the rest as
+            # DEVICES entitlements that survive renewals
+            base_devices = int(old_snapshot.get("device_limit") or 0)
+            total_devices = int(row.get("device_limit") or 0)
+            extra_devices = int(row.get("extra_devices") or 0)
+            item["device_limit"] = base_devices
+            gifted_devices = total_devices - base_devices - extra_devices
+            if gifted_devices < 0:
+                report.notes.append(
+                    f"subscriptions #{sub_id}: device total {total_devices} below plan base "
+                    f"{base_devices} + extras {extra_devices}, kept base"
+                )
+                gifted_devices = 0
+            if entitlements_out is not None:
+                for amount, kind in ((extra_devices, "bought"), (gifted_devices, "gifted")):
+                    if amount > 0:
+                        entitlements_out.append(
+                            {
+                                "subscription_id": sub_id,
+                                "addon_id": None,
+                                "type": AddOnType.DEVICES,
+                                "amount": amount,
+                                "granted_at": row["updated_at"],
+                            }
+                        )
+                        if kind == "gifted":
+                            report.notes.append(
+                                f"subscriptions #{sub_id}: {amount} admin-gifted devices "
+                                "kept as a DEVICES entitlement"
+                            )
         result.append(item)
 
     report.count(_TABLE, len(rows), len(result))
