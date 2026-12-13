@@ -127,6 +127,13 @@ ad_link_clicks = Table(
     Column("created_at", DateTime(timezone=True), nullable=False),
 )
 
+user_password_legacy = Table(
+    "user_password_legacy",
+    _META,
+    Column("user_id", Integer, primary_key=True),
+    Column("password_hash", String(512), nullable=False),
+)
+
 
 async def _read(connection: AsyncConnection, table: str) -> list[dict[str, Any]]:
     result = await connection.execute(text(f"SELECT * FROM legacy.{table} ORDER BY id"))
@@ -280,6 +287,15 @@ async def transfer_fork_sidecars(
         )
     await _insert(connection, ad_link_clicks, click_rows)
     report.count("ad_link_clicks", len(legacy_clicks), len(click_rows))
+
+    # fork cabinet password hashes, verbatim, for the ported dual-format verifier
+    password_rows = [
+        {"user_id": int(row["id"]), "password_hash": row["password_hash"]}
+        for row in legacy_users
+        if int(row["id"]) in user_ids and row.get("password_hash")
+    ]
+    await _insert(connection, user_password_legacy, password_rows)
+    report.count("user_password_legacy", len(password_rows), len(password_rows))
 
     # owed ad bonuses: clicks registered but the bonus never issued
     owed = sum(

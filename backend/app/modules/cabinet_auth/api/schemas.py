@@ -89,6 +89,14 @@ class VerifyEmailCodeRequest(BaseModel):
     _legal_locale = field_validator("legal_locale", mode="before")(known_locale)
 
 
+class PasswordSignInRequest(BaseModel):
+    email: str = Field(max_length=255, pattern=EMAIL_PATTERN)
+    password: str = Field(max_length=1024)
+    legal_locale: Optional[Locale] = None
+
+    _legal_locale = field_validator("legal_locale", mode="before")(known_locale)
+
+
 class ReviewSignInRequest(BaseModel):
     login: str = Field(max_length=64)
     password: str = Field(max_length=1024)

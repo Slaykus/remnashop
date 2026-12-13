@@ -45,6 +45,7 @@ from app.modules.cabinet_auth.api.schemas import (
     OAuthAuthorizeResponse,
     OAuthCallbackRequest,
     OAuthSignInResponse,
+    PasswordSignInRequest,
     RequestEmailCodeRequest,
     ReviewSignInRequest,
     TelegramDeeplinkRequest,
@@ -64,6 +65,7 @@ from app.modules.cabinet_auth.usecases import (
     CabinetOAuthCallbackUseCase,
     CheckBotSignInUseCase,
     GetCabinetMethodsUseCase,
+    PasswordSignInUseCase,
     RequestDeeplinkUseCase,
     RequestEmailCodeUseCase,
     ReviewSignInUseCase,
@@ -193,6 +195,37 @@ async def cabinet_email_verify(
     except AppError as error:
         if error.code in EMAIL_VERIFY_FAILURES:
             await guard.record_failure()
+        raise
+    set_audience_cookies(response, issued, config.secure_cookies, SessionAudience.CABINET)
+    return CabinetAuthResponse(access_token=issued.access_token, expires_in=TTL_15M)
+
+
+@router.post(
+    "/password",
+    response_model=CabinetAuthResponse,
+    responses=error_responses(401, 403),
+)
+@inject
+async def cabinet_password_sign_in(
+    body: PasswordSignInRequest,
+    request: Request,
+    response: Response,
+    use_case: FromDishka[PasswordSignInUseCase],
+    config: FromDishka[AppConfig],
+    guard: FailureLimit = Depends(
+        failure_rate_limit(key="cabinet_password_fail", limit=20, window_seconds=TIME_1M)
+    ),
+) -> CabinetAuthResponse:
+    try:
+        _, issued = await use_case.execute(
+            body.email,
+            body.password,
+            resolve_client_ip(request),
+            request.headers.get("user-agent"),
+            body.legal_locale,
+        )
+    except AppError:
+        await guard.record_failure()
         raise
     set_audience_cookies(response, issued, config.secure_cookies, SessionAudience.CABINET)
     return CabinetAuthResponse(access_token=issued.access_token, expires_in=TTL_15M)

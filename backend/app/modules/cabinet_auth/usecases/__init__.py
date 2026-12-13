@@ -6,6 +6,7 @@ from app.modules.cabinet_auth.usecases.check_bot_signin import CheckBotSignInUse
 from app.modules.cabinet_auth.usecases.describe_bot_signin import DescribeBotSignInUseCase
 from app.modules.cabinet_auth.usecases.get_cabinet_methods import GetCabinetMethodsUseCase
 from app.modules.cabinet_auth.usecases.issue_bot_signin_link import IssueBotSignInLinkUseCase
+from app.modules.cabinet_auth.usecases.password_sign_in import PasswordSignInUseCase
 from app.modules.cabinet_auth.usecases.request_deeplink import RequestDeeplinkUseCase
 from app.modules.cabinet_auth.usecases.request_email_code import RequestEmailCodeUseCase
 from app.modules.cabinet_auth.usecases.review_sign_in import ReviewSignInUseCase
@@ -21,6 +22,7 @@ __all__ = [
     "DescribeBotSignInUseCase",
     "GetCabinetMethodsUseCase",
     "IssueBotSignInLinkUseCase",
+    "PasswordSignInUseCase",
     "RequestDeeplinkUseCase",
     "RequestEmailCodeUseCase",
     "ReviewSignInUseCase",

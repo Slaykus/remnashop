@@ -1,6 +1,7 @@
 from typing import Final, Optional
 
 from app.core.constants import TTL_30D
+from app.core.config import AppConfig
 from app.core.db.uow import UnitOfWork
 from app.core.enums import (
     AdLinkChannel,
@@ -14,7 +15,9 @@ from app.core.enums import (
 )
 from app.core.error_codes import ErrorCode
 from app.core.exceptions import ConflictError, PermissionDeniedError, ValidationError
+from app.core.exceptions import AuthenticationError
 from app.core.ports import EventPublisher
+from app.core.security.fork_password import verify_fork_password
 from app.core.utils.email import normalize_email
 from app.core.utils.http import describe_user_agent
 from app.modules.access import (
@@ -26,6 +29,7 @@ from app.modules.auth import IssuedSession, SessionIssuer
 from app.modules.blacklist import BlacklistRepository
 from app.modules.cabinet_auth.devices import KnownDevices
 from app.modules.cabinet_auth.dto import InviteCodesDto, TelegramProfileDto
+from app.modules.cabinet_auth.legacy_password import LegacyPasswordRepository
 from app.modules.cabinet_auth.email_domains import is_allowed_domain
 from app.modules.cabinet_auth.events import CabinetNewDeviceSignInEvent, CabinetSignedInEvent
 from app.modules.legal import LegalAcceptanceRecorder
@@ -85,6 +89,8 @@ class CabinetSignIn:
         legal_acceptance_recorder: LegalAcceptanceRecorder,
         event_publisher: EventPublisher,
         uow: UnitOfWork,
+        config: AppConfig,
+        legacy_password_repository: LegacyPasswordRepository,
     ) -> None:
         self._user_repository = user_repository
         self._blacklist_repository = blacklist_repository
@@ -98,6 +104,8 @@ class CabinetSignIn:
         self._legal_acceptance_recorder = legal_acceptance_recorder
         self._event_publisher = event_publisher
         self._uow = uow
+        self._config = config
+        self._legacy_password_repository = legacy_password_repository
 
     async def ensure_can_register(
         self,
@@ -280,6 +288,31 @@ class CabinetSignIn:
                 await self._user_repository.set_email_undeliverable(user.id, None)
         return await self.issue_for(
             user, client_ip, user_agent, CabinetSignInMethod.EMAIL, legal_locale=legal_locale
+        )
+
+    async def password(
+        self,
+        email: str,
+        password: str,
+        client_ip: str,
+        user_agent: Optional[str],
+        legal_locale: Optional[Locale] = None,
+    ) -> tuple[UserDto, IssuedSession]:
+        """Fork port: legacy web-cabinet password login against the sidecar hash."""
+        email = normalize_email(email)
+        async with self._uow:
+            user = await self._user_repository.find_by_email(email)
+        stored = (
+            await self._legacy_password_repository.get_hash(user.id) if user is not None else None
+        )
+        if user is None or not verify_fork_password(
+            password, stored or "", self._config.crypt_key.get_secret_value()
+        ):
+            raise AuthenticationError(
+                "Invalid login or password", code=ErrorCode.INVALID_CREDENTIALS
+            )
+        return await self.issue_for(
+            user, client_ip, user_agent, CabinetSignInMethod.PASSWORD, legal_locale=legal_locale
         )
 
     async def _user_by_verified_email(self, verified_email: str) -> Optional[UserDto]:

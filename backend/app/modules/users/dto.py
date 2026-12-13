@@ -26,6 +26,8 @@ class CabinetSignInMethod(UpperStrEnum):
     YANDEX = auto()
     # the site-review account, created from the dashboard
     REVIEW = auto()
+    # fork port: legacy web-cabinet password (scrypt sidecar hash)
+    PASSWORD = auto()
 
 
 class UserSort(StrEnum):

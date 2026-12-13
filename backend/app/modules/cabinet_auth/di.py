@@ -3,6 +3,7 @@ from dishka import Provider, Scope, provide, provide_all
 from app.modules.cabinet_auth.deeplink_store import DeeplinkStore
 from app.modules.cabinet_auth.devices import KnownDevices
 from app.modules.cabinet_auth.email_codes import EmailCodeStore
+from app.modules.cabinet_auth.legacy_password import LegacyPasswordRepository
 from app.modules.cabinet_auth.sign_in import CabinetSignIn
 from app.modules.cabinet_auth.usecases import (
     AnswerBotSignInUseCase,
@@ -13,6 +14,7 @@ from app.modules.cabinet_auth.usecases import (
     DescribeBotSignInUseCase,
     GetCabinetMethodsUseCase,
     IssueBotSignInLinkUseCase,
+    PasswordSignInUseCase,
     RequestDeeplinkUseCase,
     RequestEmailCodeUseCase,
     ReviewSignInUseCase,
@@ -38,8 +40,10 @@ class CabinetAuthProvider(Provider):
         RequestEmailCodeUseCase,
         TelegramWebAppLoginUseCase,
         VerifyEmailCodeUseCase,
+        PasswordSignInUseCase,
     )
     cabinet_sign_in = provide(CabinetSignIn)
+    legacy_password_repository = provide(LegacyPasswordRepository)
     deeplink_store = provide(DeeplinkStore)
     known_devices = provide(KnownDevices)
     email_code_store = provide(EmailCodeStore)
