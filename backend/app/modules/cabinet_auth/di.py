@@ -20,6 +20,9 @@ from app.modules.cabinet_auth.usecases import (
     ReviewSignInUseCase,
     TelegramWebAppLoginUseCase,
     VerifyEmailCodeUseCase,
+    ChangePasswordUseCase,
+    RequestPasswordResetUseCase,
+    ResetPasswordUseCase,
 )
 
 
