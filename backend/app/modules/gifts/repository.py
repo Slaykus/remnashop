@@ -35,3 +35,13 @@ class GiftRepository:
         await self.session.execute(
             update(Gift).where(Gift.token == token).values(claimed=True, claimed_by=user_id)
         )
+
+
+class GiftPaidMarkerAdapter:
+    """Binds the gifts repository to the transactions-side GiftPaidMarker port."""
+
+    def __init__(self, gift_repository: GiftRepository) -> None:
+        self._gifts = gift_repository
+
+    async def mark_paid(self, order_id: int, code: str) -> None:
+        await self._gifts.mark_paid(order_id, code)

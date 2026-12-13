@@ -45,6 +45,12 @@ class GiftPromocodeCreator(Protocol):
         ...
 
 
+class GiftPaidMarker(Protocol):
+    async def mark_paid(self, order_id: int, code: str) -> None:
+        """Marks the gift token behind a paid order as issued with its code."""
+        ...
+
+
 class PlanDiscountUsage(Protocol):
     # paid and still payable purchases at the plan's discount per plan, each counted
     # from its sale's start

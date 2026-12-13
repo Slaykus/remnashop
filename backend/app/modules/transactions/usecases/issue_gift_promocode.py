@@ -17,8 +17,7 @@ from app.core.db.uow import UnitOfWork
 from app.core.enums import TransactionStatus
 from app.core.usecase import UseCase
 from app.core.utils.time import datetime_now
-from app.modules.gifts.repository import GiftRepository
-from app.modules.subscriptions.ports import GiftPromocodeCreator
+from app.modules.subscriptions.ports import GiftPaidMarker, GiftPromocodeCreator
 from app.modules.transactions.dto import TransactionDto
 from app.modules.transactions.repository import TransactionRepository
 
@@ -37,7 +36,7 @@ class IssueGiftPromocodeUseCase(UseCase[str, Optional[TransactionDto]]):
         self,
         transaction_repository: TransactionRepository,
         gift_promocode_creator: GiftPromocodeCreator,
-        gift_repository: GiftRepository,
+        gift_repository: GiftPaidMarker,
         uow: UnitOfWork,
     ) -> None:
         self._transaction_repository = transaction_repository
