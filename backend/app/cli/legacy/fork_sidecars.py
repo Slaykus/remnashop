@@ -42,8 +42,8 @@ partners = Table(
     Column("payout_details", Text),
     Column("note", Text),
     Column("payout_requested_at", DateTime(timezone=True)),
-    Column("created_at", DateTime(timezone=True), nullable=False),
-    Column("updated_at", DateTime(timezone=True), nullable=False),
+    Column("created_at", DateTime(timezone=True)),
+    Column("updated_at", DateTime(timezone=True)),
 )
 
 partner_payouts = Table(
