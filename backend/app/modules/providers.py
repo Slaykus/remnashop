@@ -35,6 +35,7 @@ from app.modules.recurring_payments import get_recurring_payments_providers
 from app.modules.referrals import get_referrals_providers
 from app.modules.settings import get_settings_providers
 from app.modules.subscriptions import get_subscriptions_providers
+from app.modules.support import get_support_providers
 from app.modules.transactions import get_transactions_providers
 from app.modules.translations import get_translations_providers
 from app.modules.users import get_users_providers
@@ -66,6 +67,7 @@ def get_module_providers() -> list[Provider]:
         *get_node_quota_providers(),
         *get_backups_providers(),
         *get_subscriptions_providers(),
+        *get_support_providers(),
         *get_banners_providers(),
         *get_emoji_packs_providers(),
         *get_event_log_providers(),

@@ -64,6 +64,7 @@ from app.modules.subscriptions.api import own_router as subscriptions_own_router
 from app.modules.subscriptions.api import public_router as subscriptions_public_router
 from app.modules.subscriptions.api import router as subscriptions_router
 from app.modules.subscriptions.api import user_router as subscriptions_user_router
+from app.modules.support.api import support_cabinet_router
 from app.modules.transactions.api import admin_router as transactions_admin_router
 from app.modules.transactions.api import public_router as transactions_public_router
 from app.modules.transactions.api import router as transactions_router
@@ -107,6 +108,7 @@ ROUTERS: Final[tuple[APIRouter, ...]] = (
     loyalty_user_router,
     partners_admin_router,
     partners_cabinet_router,
+    support_cabinet_router,
     subscriptions_admin_router,
     subscriptions_public_router,
     subscriptions_own_router,
@@ -163,6 +165,7 @@ CABINET_ROUTERS: Final[tuple[APIRouter, ...]] = (
     subscriptions_public_router,
     subscriptions_own_router,
     partners_cabinet_router,
+    support_cabinet_router,
     transactions_public_router,
     recurring_payments_public_router,
     customer_notifications_public_router,
