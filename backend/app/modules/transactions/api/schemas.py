@@ -48,6 +48,13 @@ class CheckoutResponse(ResponseModel):
     confirmation_url: Optional[str] = None
 
 
+class AddonCheckoutRequest(BaseModel):
+    addon_id: int
+    target_subscription_id: int
+    gateway_type: PaymentGatewayType
+    payment_method: Optional[PaymentMethodKind] = None
+
+
 class QuoteCheckoutRequest(BaseModel):
     plan_id: int
     # the payment method the price is for; none: the price before a method is chosen

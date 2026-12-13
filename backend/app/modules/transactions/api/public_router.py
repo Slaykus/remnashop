@@ -8,6 +8,7 @@ from app.core.constants import DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE
 from app.core.enums import PurchaseChannel, SessionAudience
 from app.core.utils.http import resolve_client_ip
 from app.modules.transactions.api.schemas import (
+    AddonCheckoutRequest,
     CheckoutQuoteResponse,
     CheckoutResponse,
     CreateCheckoutRequest,
@@ -18,12 +19,14 @@ from app.modules.transactions.api.schemas import (
     QuoteCheckoutRequest,
 )
 from app.modules.transactions.dto import (
+    AddonCheckoutDto,
     CreateCheckoutDto,
     ListOwnTransactionsDto,
     ListPaymentMethodsDto,
     QuoteCheckoutDto,
 )
 from app.modules.transactions.usecases import (
+    AddonCheckoutUseCase,
     CreateCheckoutUseCase,
     GetOwnTransactionUseCase,
     JoinPaymentWaitlistUseCase,
@@ -71,6 +74,34 @@ async def create_checkout(
             recurring_terms_id=payload.recurring_terms_id,
             client_ip=resolve_client_ip(request),
             return_to="cabinet" if auth.audience is SessionAudience.CABINET else "default",
+        ),
+    )
+    return CheckoutResponse.model_validate(result, from_attributes=True)
+
+
+@router.post(
+    "/checkout/addon",
+    response_model=CheckoutResponse,
+    status_code=status.HTTP_201_CREATED,
+    responses=error_responses(400, 403, 404, 502),
+)
+@inject
+async def create_addon_checkout(
+    request: Request,
+    payload: AddonCheckoutRequest,
+    use_case: FromDishka[AddonCheckoutUseCase],
+    actor: UserDto = Depends(get_current_user),
+    auth: AuthContext = Depends(get_auth_context),
+) -> CheckoutResponse:
+    result = await use_case(
+        actor,
+        AddonCheckoutDto(
+            addon_id=payload.addon_id,
+            target_subscription_id=payload.target_subscription_id,
+            gateway_type=payload.gateway_type,
+            payment_method=payload.payment_method,
+            channel=PurchaseChannel.CABINET,
+            client_ip=resolve_client_ip(request),
         ),
     )
     return CheckoutResponse.model_validate(result, from_attributes=True)

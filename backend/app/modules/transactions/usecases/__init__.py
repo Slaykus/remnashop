@@ -2,6 +2,7 @@ from app.modules.transactions.usecases.check_transaction_payment import (
     CheckTransactionPaymentUseCase,
 )
 from app.modules.transactions.usecases.confirm_stars_payment import ConfirmStarsPaymentUseCase
+from app.modules.transactions.usecases.create_addon_checkout import AddonCheckoutUseCase
 from app.modules.transactions.usecases.create_checkout import CreateCheckoutUseCase
 from app.modules.transactions.usecases.create_test_payment import CreateTestPaymentUseCase
 from app.modules.transactions.usecases.fulfill_transaction import FulfillTransactionUseCase
@@ -45,6 +46,7 @@ __all__ = [
     "CheckTransactionPaymentUseCase",
     "ConfirmStarsPaymentUseCase",
     "CreateCheckoutUseCase",
+    "AddonCheckoutUseCase",
     "CreateTestPaymentUseCase",
     "FulfillTransactionUseCase",
     "GetOwnTransactionUseCase",

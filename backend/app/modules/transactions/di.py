@@ -22,6 +22,7 @@ from app.modules.transactions.stats_repository import TransactionStatsRepository
 from app.modules.transactions.tasks import confirm_stars_payment_task
 from app.modules.transactions.unpaid_orders import FreeOrderFailer, PaidOrderHolder
 from app.modules.transactions.usecases import (
+    AddonCheckoutUseCase,
     CheckTransactionPaymentUseCase,
     ConfirmStarsPaymentUseCase,
     CreateCheckoutUseCase,
@@ -69,6 +70,7 @@ class TransactionsProvider(Provider):
     plan_discount_usage = alias(source=TransactionRepository, provides=PlanDiscountUsage)
     use_cases = provide_all(
         CreateCheckoutUseCase,
+        AddonCheckoutUseCase,
         QuoteCheckoutUseCase,
         RateUnratedAnchorAmountsUseCase,
         CreateTestPaymentUseCase,

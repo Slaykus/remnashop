@@ -235,6 +235,22 @@ class CreateCheckoutDto:
 
 
 @dataclass(frozen=True, kw_only=True)
+class AddonCheckoutDto:
+    addon_id: int
+    target_subscription_id: int
+    gateway_type: PaymentGatewayType
+    channel: PurchaseChannel = PurchaseChannel.CABINET
+    payment_method: Optional[PaymentMethodKind] = None
+    client_ip: Optional[str] = None
+
+
+@dataclass(frozen=True, kw_only=True)
+class AddonCheckoutResultDto:
+    order_id: int
+    confirmation_url: Optional[str]
+
+
+@dataclass(frozen=True, kw_only=True)
 class QuoteCheckoutDto:
     plan_id: int
     duration_days: int
