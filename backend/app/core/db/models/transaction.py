@@ -155,6 +155,9 @@ class Transaction(BaseSql, TimestampMixin):
     paid_at: Mapped[Optional[datetime]]
     # Dashboard gateway check: never provisioned, excluded from every revenue query.
     is_test: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # fork extension: a gift payment (someone paid for another customer); kept
+    # out of the payer's revenue analytics by the feature port
+    is_gift: Mapped[bool] = mapped_column(default=False, server_default="false")
     recurring_consent_id: Mapped[Optional[int]] = mapped_column(ForeignKey("recurring_consents.id"))
 
     is_recurring: Mapped[bool] = mapped_column(default=False, server_default="false")
