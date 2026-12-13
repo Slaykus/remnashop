@@ -4,6 +4,10 @@ from app.modules.transactions.usecases.check_transaction_payment import (
 from app.modules.transactions.usecases.confirm_stars_payment import ConfirmStarsPaymentUseCase
 from app.modules.transactions.usecases.create_addon_checkout import AddonCheckoutUseCase
 from app.modules.transactions.usecases.create_checkout import CreateCheckoutUseCase
+from app.modules.transactions.usecases.issue_gift_promocode import (
+    GiftIssuerAdapter,
+    IssueGiftPromocodeUseCase,
+)
 from app.modules.transactions.usecases.create_test_payment import CreateTestPaymentUseCase
 from app.modules.transactions.usecases.fulfill_transaction import FulfillTransactionUseCase
 from app.modules.transactions.usecases.get_own_transaction import GetOwnTransactionUseCase
@@ -47,6 +51,8 @@ __all__ = [
     "ConfirmStarsPaymentUseCase",
     "CreateCheckoutUseCase",
     "AddonCheckoutUseCase",
+    "IssueGiftPromocodeUseCase",
+    "GiftIssuerAdapter",
     "CreateTestPaymentUseCase",
     "FulfillTransactionUseCase",
     "GetOwnTransactionUseCase",

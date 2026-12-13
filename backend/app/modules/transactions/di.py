@@ -7,6 +7,7 @@ from dishka import Provider, Scope, alias, provide, provide_all
 from app.modules.gateways import GatewayCurrencies
 from app.modules.plans import AnchorAmountRescaler
 from app.modules.subscriptions import (
+    GiftIssuer,
     OpenOrderCounter,
     OrderFailer,
     PaidOrderHold,
@@ -28,6 +29,8 @@ from app.modules.transactions.usecases import (
     CreateCheckoutUseCase,
     CreateTestPaymentUseCase,
     FulfillTransactionUseCase,
+    GiftIssuerAdapter,
+    IssueGiftPromocodeUseCase,
     GetOwnTransactionUseCase,
     GetPaymentWaitlistCountUseCase,
     GetTestPaymentStatusUseCase,
@@ -66,11 +69,14 @@ class TransactionsProvider(Provider):
     order_failer = alias(source=FreeOrderFailer, provides=OrderFailer)
     paid_order_holder = provide(PaidOrderHolder)
     paid_order_hold = alias(source=PaidOrderHolder, provides=PaidOrderHold)
+    gift_issuer_adapter = provide(GiftIssuerAdapter)
+    gift_issuer = alias(source=GiftIssuerAdapter, provides=GiftIssuer)
     open_order_counter = alias(source=TransactionRepository, provides=OpenOrderCounter)
     plan_discount_usage = alias(source=TransactionRepository, provides=PlanDiscountUsage)
     use_cases = provide_all(
         CreateCheckoutUseCase,
         AddonCheckoutUseCase,
+        IssueGiftPromocodeUseCase,
         QuoteCheckoutUseCase,
         RateUnratedAnchorAmountsUseCase,
         CreateTestPaymentUseCase,

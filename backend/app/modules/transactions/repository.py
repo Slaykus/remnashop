@@ -166,6 +166,7 @@ class TransactionRepository:
             added_days=row.added_days,
             paid_at=row.paid_at,
             is_test=row.is_test,
+            is_gift=row.is_gift,
             recurring_consent_id=row.recurring_consent_id,
             is_recurring=row.is_recurring,
             yookassa_receipt_vat_code=row.yookassa_receipt_vat_code,
@@ -213,6 +214,7 @@ class TransactionRepository:
             idempotency_key=data.idempotency_key,
             expires_at=data.expires_at,
             is_test=data.is_test,
+            is_gift=data.is_gift,
             recurring_consent_id=data.recurring_consent_id,
             is_recurring=data.is_recurring,
             yookassa_receipt_vat_code=data.yookassa_receipt_vat_code,
@@ -459,11 +461,13 @@ class TransactionRepository:
             .values(added_days=added_days)
         )
 
-    async def mark_fulfilled(self, order_id: int, subscription_id: int) -> Optional[TransactionDto]:
+    async def mark_fulfilled(
+        self, order_id: int, subscription_id: Optional[int]
+    ) -> Optional[TransactionDto]:
         return await self._mark_fulfilled_where(Transaction.id == order_id, subscription_id)
 
     async def _mark_fulfilled_where(
-        self, condition: ColumnElement[bool], subscription_id: int
+        self, condition: ColumnElement[bool], subscription_id: Optional[int]
     ) -> Optional[TransactionDto]:
         """The order it marked; None when it was already fulfilled."""
         row = await self.session.scalar(

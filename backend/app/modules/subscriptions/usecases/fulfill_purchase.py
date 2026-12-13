@@ -11,7 +11,7 @@ from app.core.exceptions import NotFoundError, ValidationError
 from app.core.usecase import UseCase
 from app.modules.subscriptions.domain import OrderNotPaidError
 from app.modules.subscriptions.dto import PurchaseSubscriptionDto, SubscriptionDto
-from app.modules.subscriptions.ports import OrderFailer, PaidOrderHold
+from app.modules.subscriptions.ports import GiftIssuer, OrderFailer, PaidOrderHold
 from app.modules.subscriptions.usecases.purchase_subscription import PurchaseSubscriptionUseCase
 from app.modules.users import UserRepository
 
@@ -28,17 +28,24 @@ class FulfillPurchaseUseCase(UseCase[PurchaseSubscriptionDto, Optional[Subscript
         purchase_subscription_use_case: PurchaseSubscriptionUseCase,
         order_failer: OrderFailer,
         paid_order_hold: PaidOrderHold,
+        issue_gift_use_case: GiftIssuer,
         uow: UnitOfWork,
     ) -> None:
         self._user_repository = user_repository
         self._purchase_subscription_use_case = purchase_subscription_use_case
         self._order_failer = order_failer
         self._paid_order_hold = paid_order_hold
+        self._issue_gift = issue_gift_use_case
         self._uow = uow
 
     async def _execute(
         self, actor: Actor, data: PurchaseSubscriptionDto
     ) -> Optional[SubscriptionDto]:
+        if data.is_gift:
+            # a gift is delivered as a one-time promocode, not a subscription to the buyer
+            if data.idempotency_key is not None:
+                await self._issue_gift.issue(data.idempotency_key)
+            return None
         async with self._uow:
             buyer = await self._user_repository.find_by_id(data.user_id)
         if buyer is None:

@@ -126,6 +126,7 @@ class TransactionDto(BaseDto, TimestampMixin):
     added_days: Optional[int] = None
     paid_at: Optional[datetime] = None
     is_test: bool = False
+    is_gift: bool = False
     recurring_consent_id: Optional[int] = None
     is_recurring: bool = False
     yookassa_receipt_vat_code: Optional[int] = None
@@ -181,6 +182,7 @@ class CreateTransactionDto:
     expires_at: datetime
     previous_plan_snapshot: Optional[PlanSnapshot] = None
     is_test: bool = False
+    is_gift: bool = False
     recurring_consent_id: Optional[int] = None
     is_recurring: bool = False
     yookassa_receipt_vat_code: Optional[int] = None
@@ -232,6 +234,8 @@ class CreateCheckoutDto:
     # the customer's earlier unpaid order this one replaces, e.g. after going back
     # to pick another duration: it would otherwise hold the slot and the discount
     replaces_order_id: Optional[int] = None
+    # a gift: paid by the buyer, delivered as a one-time subscription promocode
+    is_gift: bool = False
 
 
 @dataclass(frozen=True, kw_only=True)

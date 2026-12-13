@@ -37,6 +37,7 @@ class CreateCheckoutRequest(BaseModel):
     legal_locale: Optional[Locale] = None
     expected_price: Optional[Decimal] = None
     replaces_order_id: Optional[int] = None
+    is_gift: bool = False
     recurring_consent: bool = False
     recurring_terms_id: Optional[str] = Field(default=None, pattern=RECURRING_TERMS_ID_PATTERN)
 

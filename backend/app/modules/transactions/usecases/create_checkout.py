@@ -544,6 +544,7 @@ class CreateCheckoutUseCase(UseCase[CreateCheckoutDto, CheckoutResultDto, UserDt
                 idempotency_key=uuid4().hex,
                 expires_at=datetime_now() + _ORDER_TTL,
                 recurring_consent_id=recurring_consent_id,
+                is_gift=data.is_gift,
             )
         )
 

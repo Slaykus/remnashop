@@ -31,6 +31,12 @@ class RecurringPaymentCloser(Protocol):
     async def close_for_plan_change(self, subscription_id: int) -> None: ...
 
 
+class GiftIssuer(Protocol):
+    async def issue(self, idempotency_key: str) -> None:
+        """Turns a paid gift order into its one-time subscription promocode."""
+        ...
+
+
 class PlanDiscountUsage(Protocol):
     # paid and still payable purchases at the plan's discount per plan, each counted
     # from its sale's start

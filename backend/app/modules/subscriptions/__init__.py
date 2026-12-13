@@ -57,6 +57,7 @@ from app.modules.subscriptions.plan_labels import (
 )
 from app.modules.subscriptions.plan_snapshot_response import PlanSnapshotResponse
 from app.modules.subscriptions.ports import (
+    GiftIssuer,
     OpenOrderCounter,
     OrderFailer,
     PaidOrderHold,
@@ -126,6 +127,7 @@ __all__ = [
     "NodeConnectionRestoredEvent",
     "OpenOrderCounter",
     "OrderFailer",
+    "GiftIssuer",
     "PaidOrderHold",
     "PanelSquadCatalog",
     "PanelSyncDirection",

@@ -53,6 +53,7 @@ async def purchase_subscription_task(
     idempotency_key: Optional[str] = None,
     change_credit: Optional[str] = None,
     renew_other_plan: bool = False,
+    is_gift: bool = False,
 ) -> None:
     await use_case.system(
         PurchaseSubscriptionDto(
@@ -70,6 +71,7 @@ async def purchase_subscription_task(
             apply_current_plan=True,
             change_credit=Decimal(change_credit) if change_credit is not None else None,
             renew_other_plan=renew_other_plan,
+            is_gift=is_gift,
         )
     )
 
