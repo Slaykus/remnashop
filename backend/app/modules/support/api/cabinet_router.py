@@ -35,7 +35,7 @@ async def send_message(
 ) -> dict[str, Any]:
     try:
         return await bridge.send_message(
-            actor.id, payload.text, actor.name or actor.username or "", actor.telegram_id
+            actor.id, payload.text, actor.username or actor.name or "", actor.telegram_id
         )
     except (SupportNotConfiguredError, SupportUnavailableError) as error:
         raise _guard(error)
