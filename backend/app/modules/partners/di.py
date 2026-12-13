@@ -18,10 +18,13 @@ from app.modules.partners.usecases import (
     CancelPartnerEarningUseCase,
     CreatePartnerUseCase,
     CreatePayoutUseCase,
+    GetOwnPartnerOverviewUseCase,
     GetPartnerOverviewUseCase,
     ListPartnersUseCase,
     MarkPartnerEarningsAvailableUseCase,
+    RequestOwnPayoutUseCase,
     RequestPayoutUseCase,
+    UpdateOwnPayoutDetailsUseCase,
     UpdatePartnerUseCase,
 )
 
@@ -40,6 +43,9 @@ class PartnerProvider(Provider):
         UpdatePartnerUseCase,
         GetPartnerOverviewUseCase,
         ListPartnersUseCase,
+        GetOwnPartnerOverviewUseCase,
+        RequestOwnPayoutUseCase,
+        UpdateOwnPayoutDetailsUseCase,
     )
 
     @provide(scope=Scope.APP)
