@@ -37,6 +37,14 @@ class GiftIssuer(Protocol):
         ...
 
 
+class GiftPromocodeCreator(Protocol):
+    async def create_gift(
+        self, code: str, plan_id: int, duration_days: int, expires_at: datetime
+    ) -> None:
+        """Issues the one-time SUBSCRIPTION promocode a paid gift redeem s to."""
+        ...
+
+
 class PlanDiscountUsage(Protocol):
     # paid and still payable purchases at the plan's discount per plan, each counted
     # from its sale's start

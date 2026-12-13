@@ -22,6 +22,8 @@ from app.modules.promocodes.usecases import (
     ValidatePromocodeUseCase,
     WarnExpiringPromocodeDiscountsUseCase,
 )
+from app.modules.promocodes.usecases.gift_promocode_creator import GiftPromocodeCreatorAdapter
+from app.modules.subscriptions.ports import GiftPromocodeCreator
 from app.modules.transactions import PromocodeLiveness
 from app.modules.users import PromocodeLiveness as UserPromocodeLiveness
 
@@ -36,6 +38,10 @@ class PromocodesProvider(Provider):
     user_promocode_liveness = alias(source=PromocodeLivenessCheck, provides=UserPromocodeLiveness)
     promocode_plan_references = provide(PromocodePlanReferences)
     plan_reference_cleaner = alias(source=PromocodePlanReferences, provides=PlanReferenceCleaner)
+    gift_promocode_creator_adapter = provide(GiftPromocodeCreatorAdapter)
+    gift_promocode_creator = alias(
+        source=GiftPromocodeCreatorAdapter, provides=GiftPromocodeCreator
+    )
     use_cases = provide_all(
         CreatePromocodeUseCase,
         UpdatePromocodeUseCase,
