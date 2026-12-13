@@ -17,6 +17,7 @@ from app.core.db.uow import UnitOfWork
 from app.core.enums import TransactionStatus
 from app.core.usecase import UseCase
 from app.core.utils.time import datetime_now
+from app.modules.gifts.repository import GiftRepository
 from app.modules.subscriptions.ports import GiftPromocodeCreator
 from app.modules.transactions.dto import TransactionDto
 from app.modules.transactions.repository import TransactionRepository
@@ -36,10 +37,12 @@ class IssueGiftPromocodeUseCase(UseCase[str, Optional[TransactionDto]]):
         self,
         transaction_repository: TransactionRepository,
         gift_promocode_creator: GiftPromocodeCreator,
+        gift_repository: GiftRepository,
         uow: UnitOfWork,
     ) -> None:
         self._transaction_repository = transaction_repository
         self._gift_promocode_creator = gift_promocode_creator
+        self._gifts = gift_repository
         self._uow = uow
 
     async def _execute(self, actor: Actor, data: str) -> Optional[TransactionDto]:
@@ -55,6 +58,7 @@ class IssueGiftPromocodeUseCase(UseCase[str, Optional[TransactionDto]]):
             datetime_now() + timedelta(days=GIFT_CODE_TTL_DAYS),
         )
         async with self._uow:
+            await self._gifts.mark_paid(order.id, code)
             await self._transaction_repository.mark_fulfilled(order.id, None)
         logger.info(f"Issued gift promocode '{code}' for paid order '{order.id}'")
         return order

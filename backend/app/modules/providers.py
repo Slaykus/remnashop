@@ -19,6 +19,7 @@ from app.modules.email import get_email_providers
 from app.modules.emoji_packs import get_emoji_packs_providers
 from app.modules.event_log import get_event_log_providers
 from app.modules.gateways import get_gateways_providers
+from app.modules.gifts import get_gifts_providers
 from app.modules.identity_links import get_identity_links_providers
 from app.modules.legal import get_legal_providers
 from app.modules.loyalty import get_loyalty_providers
@@ -72,6 +73,7 @@ def get_module_providers() -> list[Provider]:
         *get_emoji_packs_providers(),
         *get_event_log_providers(),
         *get_gateways_providers(),
+        *get_gifts_providers(),
         *get_transactions_providers(),
         *get_recurring_payments_providers(),
         *get_api_tokens_providers(),
