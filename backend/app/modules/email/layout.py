@@ -14,7 +14,7 @@ from app.modules.settings import (
 )
 
 _COLOR: Final[re.Pattern[str]] = re.compile(r"^#[0-9a-fA-F]{6}$")
-_DEFAULT_COLOR: Final[str] = "#3b82f6"
+_DEFAULT_COLOR: Final[str] = "#4fc3f7"
 _DEFAULT_BRAND: Final[str] = "remnashop"
 
 
@@ -48,20 +48,22 @@ def brand_accent(color: Optional[str]) -> str:
 def render_email_html(
     *, brand: str, color: Optional[str], has_logo: bool, body_html: str, footer_html: str = ""
 ) -> str:
+    accent = brand_accent(color)
     logo = (
-        '<img src="cid:logo" alt="" width="64" height="64" '
-        'style="display:block;margin:0 auto 16px">'
+        '<img src="cid:logo" alt="" width="120" height="120" '
+        'style="display:block;margin:0 auto 20px">'
         if has_logo
         else ""
     )
     return (
         '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
-        'style="background:#f4f4f5;padding:24px 0"><tr><td align="center">'
+        'style="background:#0f1115;padding:32px 0"><tr><td align="center">'
         '<table role="presentation" width="480" cellpadding="0" cellspacing="0" '
-        'style="background:#fff;border-radius:16px;padding:32px;'
-        'font-family:Arial,sans-serif;color:#18181b">'
+        'style="background:#121a24;border:1px solid #1f2630;border-radius:20px;padding:36px 32px;'
+        'font-family:Arial,Helvetica,sans-serif;color:#e8eaf0">'
         f"<tr><td>{logo}{body_html}"
-        '<p style="font-size:12px;color:#71717a;margin:32px 0 0;text-align:center">'
+        '<p style="font-size:12px;color:#8b93b8;margin:32px 0 0;text-align:center;'
+        'letter-spacing:0.4px">'
         f"{html.escape(brand)}{(' · ' + footer_html) if footer_html else ''}</p>"
         "</td></tr></table></td></tr></table>"
     )
@@ -85,13 +87,20 @@ def render_email(
     if cabinet_url and button:
         action = (
             f'<p style="margin:24px 0 0"><a href="{html.escape(cabinet_url, quote=True)}" '
-            f'style="background:{accent};color:#fff;padding:10px 20px;border-radius:999px;'
-            f'text-decoration:none;display:inline-block">{html.escape(button)}</a></p>'
+            f'style="background:{accent};color:#06202e;padding:12px 24px;border-radius:999px;'
+            f'text-decoration:none;display:inline-block;font-weight:bold">{html.escape(button)}</a></p>'
         )
+    safe_title = html.escape(title)
+    # the one-time code reads as the focal point: brand accent, monospace, spaced
+    safe_title = re.sub(
+        r"\b(\d{6})\b",
+        rf'<span style="color:{accent};font-family:Consolas,Menlo,monospace;letter-spacing:2px">\1</span>',
+        safe_title,
+    )
     body_html = (
         '<div style="text-align:center">'
-        f'<h1 style="font-size:20px;margin:0 0 16px">{html.escape(title)}</h1>'
-        f'<p style="font-size:15px;line-height:1.5;margin:0">{safe_body}</p>{action}</div>'
+        f'<h1 style="font-size:20px;margin:0 0 16px;color:#e8eaf0">{safe_title}</h1>'
+        f'<p style="font-size:15px;line-height:1.6;margin:0;color:#b6bfd0">{safe_body}</p>{action}</div>'
     )
     page = render_email_html(brand=brand, color=color, has_logo=has_logo, body_html=body_html)
     text = "\n\n".join(part for part in (title, body, cabinet_url or "") if part)
