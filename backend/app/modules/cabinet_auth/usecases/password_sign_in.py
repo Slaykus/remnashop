@@ -12,12 +12,12 @@ class PasswordSignInUseCase:
 
     async def execute(
         self,
-        email: str,
+        login: str,
         password: str,
         client_ip: str,
         user_agent: Optional[str],
         legal_locale: Optional[Locale] = None,
     ) -> tuple[UserDto, IssuedSession]:
         return await self._sign_in.password(
-            email, password, client_ip, user_agent, legal_locale
+            login, password, client_ip, user_agent, legal_locale
         )

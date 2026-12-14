@@ -91,7 +91,8 @@ class VerifyEmailCodeRequest(BaseModel):
 
 
 class PasswordSignInRequest(BaseModel):
-    email: str = Field(max_length=255, pattern=EMAIL_PATTERN)
+    # legacy web users registered with an invented login (no email): accept either
+    login: str = Field(max_length=255)
     password: str = Field(max_length=1024)
     legal_locale: Optional[Locale] = None
 

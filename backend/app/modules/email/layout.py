@@ -64,7 +64,7 @@ def render_email_html(
     )
     return (
         '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
-        'style="background:#0f1115;padding:32px 0"><tr><td align="center">'
+        'style="padding:32px 0"><tr><td align="center">'
         '<table role="presentation" width="480" cellpadding="0" cellspacing="0" '
         'style="background:#0f1115;border-radius:20px;padding:36px 32px;'
         'font-family:Arial,Helvetica,sans-serif;color:#e8eaf0">'

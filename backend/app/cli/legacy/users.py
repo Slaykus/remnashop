@@ -29,6 +29,7 @@ _COPIED: Final[tuple[str, ...]] = (
     "id",
     "telegram_id",
     "username",
+    "login",
     "language",
     "personal_discount",
     "purchase_discount",
@@ -140,6 +141,9 @@ def transform_users(
             # upstream must see a cabinet account without Telegram
             pseudo_normalized += 1
             item["telegram_id"] = None
+            # the invented web login is the account's login, not a Telegram username
+            item["login"] = row.get("username")
+            item["username"] = None
         result.append(item)
     if pseudo_normalized:
         report.notes.append(

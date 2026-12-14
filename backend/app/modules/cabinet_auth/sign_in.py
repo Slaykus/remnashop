@@ -292,16 +292,20 @@ class CabinetSignIn:
 
     async def password(
         self,
-        email: str,
+        login: str,
         password: str,
         client_ip: str,
         user_agent: Optional[str],
         legal_locale: Optional[Locale] = None,
     ) -> tuple[UserDto, IssuedSession]:
-        """Fork port: legacy web-cabinet password login against the sidecar hash."""
-        email = normalize_email(email)
+        """Fork port: legacy web-cabinet password login against the sidecar hash.
+
+        The identifier is a login (legacy invented username) or an email.
+        """
         async with self._uow:
-            user = await self._user_repository.find_by_email(email)
+            user = await self._user_repository.find_by_login(login)
+            if user is None:
+                user = await self._user_repository.find_by_email(normalize_email(login))
         stored = (
             await self._legacy_password_repository.get_hash(user.id) if user is not None else None
         )

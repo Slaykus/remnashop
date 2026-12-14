@@ -228,7 +228,7 @@ async def cabinet_password_sign_in(
 ) -> CabinetAuthResponse:
     try:
         _, issued = await use_case.execute(
-            body.email,
+            body.login,
             body.password,
             resolve_client_ip(request),
             request.headers.get("user-agent"),
