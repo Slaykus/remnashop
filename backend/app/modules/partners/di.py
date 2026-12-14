@@ -26,6 +26,8 @@ from app.modules.partners.usecases import (
     RequestPayoutUseCase,
     UpdateOwnPayoutDetailsUseCase,
     UpdatePartnerUseCase,
+    CreateOwnPartnerLinkUseCase,
+    ListOwnPartnerLinksUseCase,
 )
 
 
@@ -46,6 +48,8 @@ class PartnerProvider(Provider):
         GetOwnPartnerOverviewUseCase,
         RequestOwnPayoutUseCase,
         UpdateOwnPayoutDetailsUseCase,
+        CreateOwnPartnerLinkUseCase,
+        ListOwnPartnerLinksUseCase,
     )
 
     @provide(scope=Scope.APP)

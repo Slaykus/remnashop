@@ -22,6 +22,7 @@ class AdLinkDto(BaseDto, TimestampMixin):
     allow_webcabinet: bool = True
     note: Optional[str] = None
     created_by: Optional[int] = None
+    owner_user_id: Optional[int] = None
     promocode_id: Optional[int] = None
 
     def revenue_share(self, revenue: Decimal) -> Decimal:
@@ -114,6 +115,7 @@ class CreateAdLinkDto:
     allow_webcabinet: bool = True
     note: Optional[str] = None
     created_by: Optional[int] = None
+    owner_user_id: Optional[int] = None
     promocode_id: Optional[int] = None
 
 

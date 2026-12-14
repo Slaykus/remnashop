@@ -18,6 +18,10 @@ from app.modules.partners.usecases.own_partner import (
     RequestOwnPayoutUseCase,
     UpdateOwnPayoutDetailsUseCase,
 )
+from app.modules.partners.usecases.own_links import (
+    CreateOwnPartnerLinkUseCase,
+    ListOwnPartnerLinksUseCase,
+)
 
 __all__ = [
     "AccruePartnerEarningUseCase",
@@ -32,4 +36,6 @@ __all__ = [
     "GetOwnPartnerOverviewUseCase",
     "RequestOwnPayoutUseCase",
     "UpdateOwnPayoutDetailsUseCase",
+    "CreateOwnPartnerLinkUseCase",
+    "ListOwnPartnerLinksUseCase",
 ]

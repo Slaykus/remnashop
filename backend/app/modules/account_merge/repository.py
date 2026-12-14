@@ -6,13 +6,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute
 
 from app.core.db.models import (
+    AdLink,
     AdLinkAttribution,
     AnnouncementView,
     ApiToken,
     BroadcastRecipient,
     CustomerNotification,
+    Gift,
     LegalAcceptance,
     OAuthIdentity,
+    Partner,
+    PartnerEarning,
+    PartnerPayout,
     PasskeyCredential,
     PaymentWaitlistEntry,
     Promocode,
@@ -24,6 +29,10 @@ from app.core.db.models import (
     Subscription,
     Transaction,
     User,
+    UserExtras,
+    UserNodeQuota,
+    UserNotificationLog,
+    UserPasswordLegacy,
     UserRegistration,
 )
 from app.core.enums import SubscriptionStatus
@@ -57,6 +66,15 @@ REASSIGNED_USER_FKS: Final[frozenset[tuple[str, str]]] = frozenset(
         ("referral_rewards", "referrer_id"),
         ("legal_acceptances", "user_id"),
         ("recurring_consents", "owner_user_id"),
+        ("ad_links", "owner_user_id"),
+        ("gifts", "created_by"),
+        ("gifts", "claimed_by"),
+        ("user_notification_log", "user_id"),
+        ("user_password_legacy", "user_id"),
+        ("partner_earnings", "referred_user_id"),
+        ("partners", "user_id"),
+        ("user_node_quota", "user_id"),
+        ("user_extras", "user_id"),
     }
 )
 # history stays as it happened; sessions are revoked through SessionRevoker
@@ -69,6 +87,7 @@ UNTOUCHED_USER_FKS: Final[frozenset[tuple[str, str]]] = frozenset(
         ("ad_links", "created_by"),
         ("broadcasts", "created_by"),
         ("legal_document_revisions", "created_by"),
+        ("partner_payouts", "created_by"),
         ("user_sessions", "user_id"),
         # the author stays; owner_user_id moves
         ("recurring_consents", "user_id"),
@@ -172,8 +191,19 @@ class AccountMergeRepository:
             ReferralReward.referrer_id,
             LegalAcceptance.user_id,
             RecurringConsent.owner_user_id,
+            AdLink.owner_user_id,
+            Gift.created_by,
+            Gift.claimed_by,
+            UserNotificationLog.user_id,
+            PartnerEarning.referred_user_id,
         ):
             await self._move_owner(column, s, t)
+
+        # the merged account keeps the target's legacy password hash
+        await self._move_deduplicated(
+            UserPasswordLegacy.user_id, (UserPasswordLegacy.user_id,), s, t
+        )
+        await self._merge_fork_owners(s, t)
 
         await self._move_deduplicated(
             BroadcastRecipient.user_id,
@@ -209,6 +239,57 @@ class AccountMergeRepository:
         if hasattr(model, "updated_at"):
             values[model.updated_at] = model.updated_at
         await self.session.execute(update(model).where(user_col == s).values(values))
+
+    async def _merge_fork_owners(self, s: int, t: int) -> None:
+        """Fork 1:1-per-user rows: combine into the target instead of violating uniqueness."""
+        # milestone counter + one-shot discount expiry: sum the count, keep the later expiry
+        src_extras = await self.session.get(UserExtras, s)
+        if src_extras is not None:
+            dst_extras = await self.session.get(UserExtras, t)
+            if dst_extras is None:
+                await self._move_owner(UserExtras.user_id, s, t)
+            else:
+                dst_extras.paid_referrals_count += src_extras.paid_referrals_count
+                if src_extras.purchase_discount_expires_at and (
+                    dst_extras.purchase_discount_expires_at is None
+                    or src_extras.purchase_discount_expires_at > dst_extras.purchase_discount_expires_at
+                ):
+                    dst_extras.purchase_discount_expires_at = src_extras.purchase_discount_expires_at
+                await self.session.delete(src_extras)
+
+        # monitored-node quota: sum usage, keep a restriction if either side had one
+        src_quota = (
+            await self.session.scalars(select(UserNodeQuota).where(UserNodeQuota.user_id == s))
+        ).one_or_none()
+        if src_quota is not None:
+            dst_quota = (
+                await self.session.scalars(select(UserNodeQuota).where(UserNodeQuota.user_id == t))
+            ).one_or_none()
+            if dst_quota is None:
+                await self._move_owner(UserNodeQuota.user_id, s, t)
+            else:
+                dst_quota.used_bytes += src_quota.used_bytes
+                dst_quota.is_restricted = dst_quota.is_restricted or src_quota.is_restricted
+                await self.session.delete(src_quota)
+
+        # partner terms are 1:1: hand the source's accruals/payouts to the target's partner row
+        src_partner = (
+            await self.session.scalars(select(Partner).where(Partner.user_id == s))
+        ).one_or_none()
+        if src_partner is not None:
+            dst_partner = (
+                await self.session.scalars(select(Partner).where(Partner.user_id == t))
+            ).one_or_none()
+            if dst_partner is None:
+                await self._move_owner(Partner.user_id, s, t)
+            else:
+                for col in (PartnerEarning.partner_id, PartnerPayout.partner_id):
+                    await self.session.execute(
+                        update(col.class_)
+                        .where(col == src_partner.id)
+                        .values({col: dst_partner.id})
+                    )
+                await self.session.delete(src_partner)
 
     async def _move_deduplicated(
         self,

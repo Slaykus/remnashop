@@ -39,6 +39,10 @@ class AdLink(BaseSql, TimestampMixin):
     # no cascade into a deleted admin's other data, the attribution is just
     # detached (like Promocode's reward_addon_id/reward_plan_id)
     created_by: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    # the partner who owns the link (self-service cabinet links); independent of created_by
+    owner_user_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), index=True
+    )
     # applied to whoever opens the link, a registered customer included
     promocode_id: Mapped[Optional[int]] = mapped_column(
         ForeignKey("promocodes.id", ondelete="SET NULL")

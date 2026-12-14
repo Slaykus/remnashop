@@ -95,6 +95,7 @@ class AdLinkRepository:
             allow_webcabinet=data.allow_webcabinet,
             note=data.note,
             created_by=data.created_by,
+            owner_user_id=data.owner_user_id,
             promocode_id=data.promocode_id,
         )
         self.session.add(row)
@@ -172,6 +173,14 @@ class AdLinkRepository:
     async def list_all(self, *, is_active: Optional[bool] = None) -> list[AdLinkDto]:
         filters = [AdLink.is_active == is_active] if is_active is not None else []
         rows = (await self.session.scalars(select(AdLink).where(*filters))).all()
+        return [self._to_dto(row) for row in rows]
+
+    async def list_by_owner(self, owner_user_id: int) -> list[AdLinkDto]:
+        rows = (
+            await self.session.scalars(
+                select(AdLink).where(AdLink.owner_user_id == owner_user_id).order_by(AdLink.id)
+            )
+        ).all()
         return [self._to_dto(row) for row in rows]
 
     async def count_attributions(

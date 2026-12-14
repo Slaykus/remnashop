@@ -237,6 +237,8 @@ class ErrorCode(UpperStrEnum):
     GIFT_EXPIRED = auto()
     PARTNER_ALREADY_EXISTS = auto()
     PARTNER_NOT_FOUND = auto()
+    PARTNER_INACTIVE = auto()
+    PARTNER_LINK_NAME_INVALID = auto()
     PARTNER_PAYOUT_BELOW_MIN = auto()
     PARTNER_PAYOUT_EXCEEDS = auto()
     PARTNER_PAYOUT_INVALID = auto()

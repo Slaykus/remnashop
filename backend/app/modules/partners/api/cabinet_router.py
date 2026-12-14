@@ -11,6 +11,11 @@ from app.modules.partners.usecases.own_partner import (
     RequestOwnPayoutUseCase,
     UpdateOwnPayoutDetailsUseCase,
 )
+from app.modules.partners.usecases.own_links import (
+    CreateOwnLinkDto,
+    CreateOwnPartnerLinkUseCase,
+    ListOwnPartnerLinksUseCase,
+)
 from app.modules.users import UserDto
 
 router = APIRouter(prefix="/partners/me", tags=["partners"])
@@ -18,6 +23,20 @@ router = APIRouter(prefix="/partners/me", tags=["partners"])
 
 class UpdatePayoutDetailsRequest(BaseModel):
     payout_details: str = Field(max_length=2000)
+
+
+class CreateLinkRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=255)
+
+
+class PartnerLinkResponse(BaseModel):
+    id: int
+    code: str
+    name: str
+    is_active: bool
+    signups: int
+    trials: int
+    paid: int
 
 
 @router.get("", response_model=PartnerOverviewResponse, responses=error_responses(404))
@@ -53,3 +72,37 @@ async def update_own_payout_details(
 ) -> PartnerResponse:
     partner = await use_case(actor, payload.payout_details)
     return PartnerResponse.model_validate(partner, from_attributes=True)
+
+
+@router.get("/links", response_model=list[PartnerLinkResponse], responses=error_responses(404))
+@inject
+async def list_own_links(
+    use_case: FromDishka[ListOwnPartnerLinksUseCase],
+    actor: UserDto = Depends(get_cabinet_user),
+) -> list[PartnerLinkResponse]:
+    rows = await use_case(actor, None)
+    return [
+        PartnerLinkResponse(
+            id=r.link.id,
+            code=r.link.code,
+            name=r.link.name,
+            is_active=r.link.is_active,
+            signups=r.signups,
+            trials=r.trials,
+            paid=r.paid,
+        )
+        for r in rows
+    ]
+
+
+@router.post("/links", response_model=PartnerLinkResponse, status_code=201, responses=error_responses(400, 404))
+@inject
+async def create_own_link(
+    payload: CreateLinkRequest,
+    use_case: FromDishka[CreateOwnPartnerLinkUseCase],
+    actor: UserDto = Depends(get_cabinet_user),
+) -> PartnerLinkResponse:
+    link = await use_case(actor, CreateOwnLinkDto(name=payload.name))
+    return PartnerLinkResponse(
+        id=link.id, code=link.code, name=link.name, is_active=link.is_active, signups=0, trials=0, paid=0
+    )
