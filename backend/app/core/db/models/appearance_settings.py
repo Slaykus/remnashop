@@ -15,6 +15,7 @@ class AppearanceSettings(BaseSql, TimestampMixin):
     id: Mapped[int] = mapped_column(primary_key=True)
 
     brand_name: Mapped[Optional[str]] = mapped_column(String(64))
+    tagline: Mapped[Optional[str]] = mapped_column(String(120))
     primary_color: Mapped[Optional[str]] = mapped_column(String(7))
     # the background's base color; None: derived from the accent
     shader_base: Mapped[Optional[str]] = mapped_column(String(7))

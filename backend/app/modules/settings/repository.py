@@ -317,6 +317,7 @@ class SettingsRepository:
         return AppearanceSettingsDto(
             id=row.id,
             brand_name=row.brand_name,
+            tagline=row.tagline,
             primary_color=row.primary_color,
             shader_base=row.shader_base,
             shader_tones=row.shader_tones,
@@ -360,6 +361,7 @@ class SettingsRepository:
         row = await self._get_or_create_appearance(target)
 
         row.brand_name = None
+        row.tagline = None
         row.primary_color = None
         row.shader_base = None
         row.shader_tones = None

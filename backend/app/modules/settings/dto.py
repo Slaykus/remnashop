@@ -313,6 +313,7 @@ class UpdateOAuthSettingsDto:
 
 class AppearanceSettingsDto(BaseDto, TimestampMixin):
     brand_name: Optional[str] = None
+    tagline: Optional[str] = None
     primary_color: Optional[str] = None
     shader_base: Optional[str] = None
     shader_tones: Optional[list[Optional[str]]] = None
@@ -331,6 +332,7 @@ class AppearanceSettingsDto(BaseDto, TimestampMixin):
 class UpdateAppearanceSettingsDto:
     target: AppearanceTarget
     brand_name: Optional[str] = None
+    tagline: Optional[str] = None
     primary_color: Optional[str] = None
     # "" clears it back to the accent-derived base
     shader_base: Optional[str] = None

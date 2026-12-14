@@ -256,6 +256,7 @@ class UpdateOAuthSettingsRequest(BaseModel):
 
 class AppearanceResponse(ResponseModel):
     brand_name: Optional[str] = None
+    tagline: Optional[str] = None
     primary_color: Optional[str] = None
     shader_base: Optional[str] = None
     shader_tones: Optional[list[Optional[str]]] = None
@@ -269,6 +270,7 @@ class AppearanceResponse(ResponseModel):
 
 class UpdateAppearanceRequest(BaseModel):
     brand_name: Optional[str] = Field(default=None, min_length=1, max_length=64)
+    tagline: Optional[str] = Field(default=None, max_length=120)
     primary_color: Optional[str] = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
     # "" goes back to the accent-derived base
     shader_base: Optional[str] = Field(default=None, pattern=r"^(#[0-9a-fA-F]{6})?$")
