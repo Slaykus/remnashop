@@ -48,23 +48,27 @@ def brand_accent(color: Optional[str]) -> str:
 def render_email_html(
     *, brand: str, color: Optional[str], has_logo: bool, body_html: str, footer_html: str = ""
 ) -> str:
-    accent = brand_accent(color)
     logo = (
         '<img src="cid:logo" alt="" width="120" height="120" '
         'style="display:block;margin:0 auto 20px">'
         if has_logo
         else ""
     )
+    # one flat brand background: the card is the same colour as the canvas, no visible box
+    footer = (
+        '<p style="font-size:12px;color:#8b93b8;margin:32px 0 0;text-align:center;'
+        'letter-spacing:0.4px">'
+        f"{footer_html}</p>"
+        if footer_html
+        else ""
+    )
     return (
         '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
         'style="background:#0f1115;padding:32px 0"><tr><td align="center">'
         '<table role="presentation" width="480" cellpadding="0" cellspacing="0" '
-        'style="background:#121a24;border:1px solid #1f2630;border-radius:20px;padding:36px 32px;'
+        'style="background:#0f1115;border-radius:20px;padding:36px 32px;'
         'font-family:Arial,Helvetica,sans-serif;color:#e8eaf0">'
-        f"<tr><td>{logo}{body_html}"
-        '<p style="font-size:12px;color:#8b93b8;margin:32px 0 0;text-align:center;'
-        'letter-spacing:0.4px">'
-        f"{html.escape(brand)}{(' · ' + footer_html) if footer_html else ''}</p>"
+        f"<tr><td>{logo}{body_html}{footer}"
         "</td></tr></table></td></tr></table>"
     )
 
