@@ -25,6 +25,8 @@ dependencies = [
     "pydantic-settings~=2.11.0",
     "loguru~=0.7.3",
     "cryptography>=46.0.3",
+    # old-site (web-rain) client passwords are bcrypt; legacy fork hashes are scrypt
+    "bcrypt>=4.0.0",
     "authlib~=1.6.5",
     "qrcode[pil]>=8.2",
     "pyjwt>=2.13.0",

@@ -45,6 +45,16 @@ def _b64url_decode(value: str) -> bytes:
 
 def verify_fork_password(password: str, password_hash: str, crypt_key: str) -> bool:
     target = password_hash or _DUMMY_HASH
+    # old-site (web-rain) hashes are bcrypt; the fork's own are scrypt with the crypt key
+    if target.startswith(("$2b$", "$2a$", "$2y$")):
+        import bcrypt
+
+        try:
+            return bool(password_hash) and bcrypt.checkpw(
+                password.encode("utf-8"), target.encode("utf-8")
+            )
+        except Exception:
+            return False
     try:
         algorithm, n, r, p, salt_b64, digest_b64 = target.split("$", maxsplit=5)
         if algorithm != "scrypt":
