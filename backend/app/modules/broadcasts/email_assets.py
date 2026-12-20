@@ -6,7 +6,6 @@ from typing import Optional
 from app.modules.broadcasts.dto import EmailImageDto
 from app.modules.broadcasts.storage import email_image_path
 from app.modules.email import EmailBrandDto, InlineImageDto, load_email_logo_image
-from app.modules.settings import GetPublicAppearanceImageUseCase
 
 
 async def read_email_images(
@@ -25,11 +24,11 @@ async def read_email_images(
 
 
 async def load_email_logo(
-    appearance: GetPublicAppearanceImageUseCase, brand: EmailBrandDto
+    brand: EmailBrandDto,
 ) -> tuple[EmailBrandDto, Optional[InlineImageDto]]:
     if not brand.has_logo:
         return brand, None
-    image = await load_email_logo_image(appearance)
+    image = await load_email_logo_image()
     if image is None:
         return replace(brand, has_logo=False), None
     return brand, InlineImageDto(cid="logo", data=image.data, content_type=image.content_type)

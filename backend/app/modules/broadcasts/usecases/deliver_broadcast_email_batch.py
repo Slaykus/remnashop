@@ -202,7 +202,7 @@ class DeliverBroadcastEmailBatchUseCase(UseCase[int, None]):
                     _IMAGE_MISSING,
                 )
             return False
-        brand, logo = await load_email_logo(self._get_public_appearance_image_use_case, brand)
+        brand, logo = await load_email_logo(brand)
         cabinet_url = self._config.cabinet.url
         renderer = BroadcastEmailRenderer(
             broadcast,

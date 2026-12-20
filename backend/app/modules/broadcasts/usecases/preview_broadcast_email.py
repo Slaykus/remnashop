@@ -109,7 +109,7 @@ class PreviewBroadcastEmailUseCase(UseCase[PreviewBroadcastEmailDto, RenderedEma
             raise ValidationError(
                 "Email image is missing", code=ErrorCode.BROADCAST_EMAIL_IMAGE_INVALID
             )
-        brand, logo = await load_email_logo(self._get_public_appearance_image_use_case, brand)
+        brand, logo = await load_email_logo(brand)
         cabinet_url = self._config.cabinet.url
         renderer = BroadcastEmailRenderer(
             broadcast,
