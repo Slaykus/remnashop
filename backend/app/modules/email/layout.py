@@ -47,7 +47,7 @@ def render_email_html(
     *, brand: str, color: Optional[str], has_logo: bool, body_html: str, footer_html: str = ""
 ) -> str:
     logo = (
-        '<img src="cid:logo" alt="" width="120" height="120" '
+        '<img src="cid:logo" alt="" width="180" height="171" '
         'style="display:block;margin:0 auto 20px">'
         if has_logo
         else ""
