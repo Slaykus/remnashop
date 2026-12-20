@@ -34,6 +34,7 @@ from app.modules.gateways import GatewayRepository
 from app.modules.plans import AddOnRepository
 from app.modules.pricing import PricingRepository
 from app.modules.subscriptions import SubscriptionRepository, get_owned_target
+from app.modules.subscriptions.device_pricing import MAX_ADDON_DEVICES, one_more_device_price
 from app.modules.transactions.dto import (
     AddonCheckoutDto,
     AddonCheckoutResultDto,
@@ -87,31 +88,42 @@ class AddonCheckoutUseCase(UseCase[AddonCheckoutDto, AddonCheckoutResultDto, Use
                     "Cannot buy an add-on for a deleted subscription",
                     code=ErrorCode.SUBSCRIPTION_DELETED,
                 )
-            addon = await self._addon_repository.get_by_id(data.addon_id)
-            if not addon.is_active or addon.type not in (AddOnType.DEVICES, AddOnType.TRAFFIC):
-                raise NotFoundError(f"AddOn '{data.addon_id}' not found", code=ErrorCode.ADDON_NOT_FOUND)
-            if addon.type is AddOnType.DEVICES and target.device_limit == 0:
+            current_limit = target.effective_device_limit
+            if current_limit <= 0:
                 raise ValidationError(
                     "An unlimited subscription has no device ceiling to raise",
                     code=ErrorCode.SUBSCRIPTION_UNLIMITED,
                 )
+            new_total = current_limit + 1
+            if new_total > MAX_ADDON_DEVICES:
+                raise ValidationError(
+                    "Device ceiling reached", code=ErrorCode.SUBSCRIPTION_LIMIT_REACHED
+                )
+            days_left = max(0, (target.expire_at - datetime_now()).days)
+            if days_left <= 0:
+                raise ValidationError(
+                    "No paid days left to buy a device for",
+                    code=ErrorCode.SUBSCRIPTION_EXPIRE_AT_IN_PAST,
+                )
             anchor = (await self._pricing_repository.get_settings()).anchor_currency
-            price = addon.base_price
-            snapshot = target.plan_snapshot
-            if addon.type is AddOnType.DEVICES:
-                snapshot = replace(
-                    snapshot,
-                    device_limit=target.effective_device_limit + addon.amount,
-                    price_paid=price,
-                    currency=anchor,
-                    duration_days=0,
+            # marginal price of +1 device, prorated to days left at the term's rate
+            price = one_more_device_price(
+                current_devices=current_limit,
+                term_days=target.plan_snapshot.duration_days,
+                days=days_left,
+            )
+            if price <= 0:
+                raise ValidationError(
+                    "Nothing to pay for a device", code=ErrorCode.SUBSCRIPTION_EXPIRE_AT_IN_PAST
                 )
-                purchase_type = PurchaseType.DEVICES
-            else:
-                snapshot = replace(
-                    snapshot, price_paid=price, currency=anchor, duration_days=0
-                )
-                purchase_type = PurchaseType.TRAFFIC_RESET
+            snapshot = replace(
+                target.plan_snapshot,
+                device_limit=new_total,
+                price_paid=price,
+                currency=anchor,
+                duration_days=days_left,
+            )
+            purchase_type = PurchaseType.DEVICES
             gateway = await self._gateway_repository.get_by_type(data.gateway_type)
             if not gateway.is_active:
                 raise ValidationError(

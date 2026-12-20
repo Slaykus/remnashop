@@ -21,14 +21,13 @@ async def on_gateway_select(
 ) -> None:
     user: UserDto = dialog_manager.middleware_data[USER_KEY]
     data = dialog_manager.dialog_data
-    addon_id = data.get("addon_id")
     sub_id = data.get("sub_id")
-    if addon_id is None or sub_id is None:
+    if sub_id is None:
         return
     result = await create_addon_checkout(
         user,
         AddonCheckoutDto(
-            addon_id=int(addon_id),
+            addon_id=1,
             target_subscription_id=int(sub_id),
             gateway_type=PaymentGatewayType(dialog_manager.item_id),
             channel=PurchaseChannel.BOT,

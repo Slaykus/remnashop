@@ -1,12 +1,16 @@
+from typing import Optional
+
 from dishka import FromDishka
 from dishka.integrations.fastapi import inject
 from fastapi import APIRouter, Depends, Query, Request, status
+from pydantic import BaseModel
 
 from app.api.dependencies.public import AuthContext, get_auth_context, get_current_user
 from app.api.errors import error_responses
 from app.core.constants import DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE
 from app.core.enums import PurchaseChannel, SessionAudience
 from app.core.utils.http import resolve_client_ip
+from app.modules.subscriptions import SubscriptionRepository
 from app.modules.transactions.api.schemas import (
     AddonCheckoutRequest,
     CheckoutQuoteResponse,
@@ -106,6 +110,61 @@ async def create_addon_checkout(
         ),
     )
     return CheckoutResponse.model_validate(result, from_attributes=True)
+
+
+class DeviceAddonOfferResponse(BaseModel):
+    state: str
+    current_limit: int
+    new_total: int
+    days_left: int
+    max_devices: int
+    amount_rub: str
+    methods: list[dict]
+
+
+@router.get("/checkout/device-addon-offer", response_model=DeviceAddonOfferResponse)
+@inject
+async def device_addon_offer(
+    subscription_repository: FromDishka[SubscriptionRepository],
+    list_payment_methods: FromDishka[ListPaymentMethodsUseCase],
+    target_subscription_id: Optional[int] = Query(default=None),
+    actor: UserDto = Depends(get_current_user),
+) -> DeviceAddonOfferResponse:
+    from app.core.utils.time import datetime_now
+    from app.modules.subscriptions.device_pricing import MAX_ADDON_DEVICES, one_more_device_price
+
+    subs = await subscription_repository.get_active_by_user(actor.id)
+    target = next((s for s in subs if s.id == target_subscription_id), None) if target_subscription_id else (
+        next((s for s in subs if not s.is_trial), subs[0] if subs else None)
+    )
+    if target is None:
+        return DeviceAddonOfferResponse(state="NO_SUB", current_limit=0, new_total=0, days_left=0, max_devices=MAX_ADDON_DEVICES, amount_rub="0", methods=[])
+    current_limit = target.effective_device_limit
+    new_total = current_limit + 1
+    days_left = max(0, (target.expire_at - datetime_now()).days)
+    amount = one_more_device_price(current_limit, target.plan_snapshot.duration_days, days_left)
+    methods = await list_payment_methods(actor, ListPaymentMethodsDto(in_telegram=False))
+    state = "OK"
+    if current_limit <= 0:
+        state = "UNLIMITED"
+    elif new_total > MAX_ADDON_DEVICES:
+        state = "CEILING"
+    elif days_left <= 0 or amount <= 0:
+        state = "NOTHING_TO_PAY"
+    elif not methods:
+        state = "NO_METHODS"
+    return DeviceAddonOfferResponse(
+        state=state,
+        current_limit=current_limit,
+        new_total=new_total,
+        days_left=days_left,
+        max_devices=MAX_ADDON_DEVICES,
+        amount_rub=str(amount),
+        methods=[
+            {"gateway_type": m.gateway_type.value, "gateway_title": m.name, "amount": str(amount), "currency": "RUB"}
+            for m in methods
+        ],
+    )
 
 
 @router.post(
