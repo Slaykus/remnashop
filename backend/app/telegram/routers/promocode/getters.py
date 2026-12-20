@@ -29,6 +29,7 @@ async def promocode_input_getter(
     runner = get_translator(i18n, user)
     return {
         "input_message": render_window_text(runner, "msg-promocode-input"),
+        "window_text": render_window_text(runner, "msg-promocode-input"),
         "cancel_text": label_with_icon(runner, "btn-promocode.cancel"),
     }
 
@@ -58,6 +59,7 @@ async def promocode_target_getter(
     return {
         "subscriptions": subscriptions,
         "target_message": render_window_text(runner, "msg-promocode-target"),
+        "window_text": render_window_text(runner, "msg-promocode-target"),
         "cancel_text": label_with_icon(runner, "btn-promocode.cancel"),
     }
 
@@ -80,15 +82,17 @@ async def promocode_confirm_getter(
         # a granted plan takes over a trial, expired or not; a paid subscription stays
         will_replace = any(s.is_trial for s in await list_own_subscriptions(user))
 
+    confirm_message = render_window_text(
+        runner,
+        "msg-promocode-confirm",
+        promo_code=code,
+        promo_reward_type=reward.reward_type.value,
+        promo_reward=reward.amount or 0,
+        promo_plan_name=reward.plan_name or "",
+    )
     return {
-        "confirm_message": render_window_text(
-            runner,
-            "msg-promocode-confirm",
-            promo_code=code,
-            promo_reward_type=reward.reward_type.value,
-            promo_reward=reward.amount or 0,
-            promo_plan_name=reward.plan_name or "",
-        ),
+        "confirm_message": confirm_message,
+        "window_text": confirm_message,
         "will_replace_message": render_window_text(runner, "msg-promocode-confirm-will-replace")
         if will_replace
         else "",
