@@ -6,7 +6,7 @@ from dishka.integrations.aiogram_dialog import inject
 
 from app.core.constants import USER_KEY
 from app.core.enums import PaymentGatewayType, PurchaseChannel
-from app.modules.transactions import AddonCheckoutUseCase
+from app.modules.transactions.usecases import AddonCheckoutUseCase
 from app.modules.transactions.dto import AddonCheckoutDto
 from app.modules.users import UserDto
 from app.telegram.states import DeviceAddon, Subscriptions
