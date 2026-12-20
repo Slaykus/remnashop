@@ -30,7 +30,7 @@ from app.modules.emoji_packs.api import router as emoji_packs_router
 from app.modules.event_log.api import admin_router as event_log_admin_router
 from app.modules.gateways.api import admin_router as gateways_admin_router
 from app.modules.gifts.api import gifts_cabinet_router, gifts_public_router
-from app.modules.node_quota.api import node_quota_router
+from app.modules.node_quota.api import node_quota_admin_router, node_quota_router
 from app.modules.identity_links.api import router as identity_links_router
 from app.modules.legal.api import admin_router as legal_admin_router
 from app.modules.legal.api import cabinet_router as legal_cabinet_router
@@ -116,6 +116,7 @@ ROUTERS: Final[tuple[APIRouter, ...]] = (
     gifts_cabinet_router,
     gifts_public_router,
     node_quota_router,
+    node_quota_admin_router,
     subscriptions_admin_router,
     subscriptions_public_router,
     subscriptions_own_router,
