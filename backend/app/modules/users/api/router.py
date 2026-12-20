@@ -13,9 +13,11 @@ from app.api.dependencies.public import (
 from app.api.dependencies.rate_limit import rate_limit
 from app.api.errors import error_responses
 from app.core.constants import TIME_1M
+from app.core.db.uow import UnitOfWork
 from app.core.enums import SessionAudience
 from app.core.exceptions import PermissionDeniedError
 from app.core.utils.http import resolve_client_ip
+from app.modules.cabinet_auth.legacy_password import LegacyPasswordRepository
 from app.modules.users.api.schemas import UpdateOwnProfileRequest
 from app.modules.users.dto import UpdateOwnProfileDto, UserDto
 from app.modules.users.schemas import CurrentUserResponse, to_current_user_response
@@ -35,10 +37,15 @@ router = APIRouter(tags=["users"])
 @inject
 async def get_me(
     use_case: FromDishka[GetCurrentUserUseCase],
+    legacy_password_repository: FromDishka[LegacyPasswordRepository],
+    uow: FromDishka[UnitOfWork],
     actor: UserDto = Depends(get_profile_user),
 ) -> CurrentUserResponse:
     current_user = await use_case(actor)
-    return to_current_user_response(current_user)
+    # the cabinet changes the fork password, so the row offers it only when one exists
+    async with uow:
+        has_password = await legacy_password_repository.get_hash(actor.id) is not None
+    return to_current_user_response(current_user.model_copy(update={"has_password": has_password}))
 
 
 @router.patch("/users/me", response_model=CurrentUserResponse, responses=error_responses(400))
@@ -47,6 +54,8 @@ async def update_me(
     payload: UpdateOwnProfileRequest,
     request: Request,
     use_case: FromDishka[UpdateOwnProfileUseCase],
+    legacy_password_repository: FromDishka[LegacyPasswordRepository],
+    uow: FromDishka[UnitOfWork],
     actor: UserDto = Depends(get_profile_user),
     session_id: int = Depends(get_current_session_id),
     auth: AuthContext = Depends(get_auth_context),
@@ -67,7 +76,9 @@ async def update_me(
             client_ip=resolve_client_ip(request),
         ),
     )
-    return to_current_user_response(updated)
+    async with uow:
+        has_password = await legacy_password_repository.get_hash(actor.id) is not None
+    return to_current_user_response(updated.model_copy(update={"has_password": has_password}))
 
 
 # POST only: mail scanners open links, and RFC 8058 clients POST here themselves
