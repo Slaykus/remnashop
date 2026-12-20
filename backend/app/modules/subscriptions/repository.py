@@ -232,7 +232,10 @@ class SubscriptionRepository:
         row = await self.session.scalar(
             select(Subscription).where(Subscription.url.like(f"%/{short_uuid}"))
         )
-        return self._to_dto(row) if row is not None else None
+        if row is None:
+            return None
+        entitlements = await self._load_entitlements([row.id])
+        return self._to_dto(row, entitlements.get(row.id, []))
 
     async def get_active_by_user(self, user_id: int) -> list[SubscriptionDto]:
         result = await self.session.execute(
