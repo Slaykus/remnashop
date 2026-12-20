@@ -54,7 +54,7 @@ class SendEmailUseCase(UseCase[EmailMessageDto, None]):
             raise RetryableTaskError("SMTP unavailable")
         logo: Optional[AppearanceImageDto] = None
         if "cid:logo" in data.html:
-            logo = await load_email_logo_image(self._get_public_appearance_image_use_case)
+            logo = await load_email_logo_image()
         try:
             await self._sender.send(settings.profile(bulk=False), data, logo)
         except EmailSendError as error:

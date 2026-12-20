@@ -227,6 +227,13 @@ class SubscriptionRepository:
             self._to_dto(row, entitlements_by_subscription.get(row.id, [])) for row in rows
         ], int(total or 0)
 
+    async def get_by_short_uuid(self, short_uuid: str) -> Optional[SubscriptionDto]:
+        """The subscription whose public url ends with this short code (subpage link)."""
+        row = await self.session.scalar(
+            select(Subscription).where(Subscription.url.like(f"%/{short_uuid}"))
+        )
+        return self._to_dto(row) if row is not None else None
+
     async def get_active_by_user(self, user_id: int) -> list[SubscriptionDto]:
         result = await self.session.execute(
             select(Subscription)

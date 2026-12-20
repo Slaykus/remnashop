@@ -2,15 +2,13 @@ import html
 import re
 from typing import Final, Optional, Protocol
 
-from app.core.exceptions import NotFoundError
+from app.core.constants import ASSETS_DIR
 from app.core.utils.telegram_text import premium_emoji_glyphs
 from app.modules.email.dto import EmailBrandDto
 from app.modules.settings import (
     AppearanceImageDto,
-    AppearanceImageKind,
     AppearanceSettingsDto,
     AppearanceTarget,
-    GetPublicAppearanceImageUseCase,
 )
 
 _COLOR: Final[re.Pattern[str]] = re.compile(r"^#[0-9a-fA-F]{6}$")
@@ -32,12 +30,12 @@ async def load_email_brand(settings_repository: _AppearanceSource) -> EmailBrand
     )
 
 
-async def load_email_logo_image(
-    appearance: GetPublicAppearanceImageUseCase,
-) -> Optional[AppearanceImageDto]:
+async def load_email_logo_image() -> Optional[AppearanceImageDto]:
+    # emails keep the wordmark logo even when the cabinet/subpage mark is cloud-only
+    path = ASSETS_DIR / "email-logo.png"
     try:
-        return await appearance.execute(AppearanceTarget.CABINET, AppearanceImageKind.LOGO)
-    except NotFoundError:
+        return AppearanceImageDto(data=path.read_bytes(), content_type="image/png")
+    except OSError:
         return None
 
 
