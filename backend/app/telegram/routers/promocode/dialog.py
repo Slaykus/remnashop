@@ -2,8 +2,10 @@ from aiogram.enums import ParseMode
 from aiogram_dialog import Dialog, Window
 from aiogram_dialog.widgets.input import MessageInput
 from aiogram_dialog.widgets.kbd import Button, Cancel, ListGroup, Row, SwitchTo
+from aiogram_dialog.widgets.media import DynamicMedia
 from aiogram_dialog.widgets.text import Format
 
+from app.telegram.banners import with_window_banner
 from app.telegram.dialogs.rendering import LabelIcon
 from app.telegram.routers.promocode.getters import (
     promocode_confirm_getter,
@@ -18,6 +20,7 @@ from app.telegram.routers.promocode.handlers import (
 from app.telegram.states import Promocode
 
 promocode_input = Window(
+    DynamicMedia("banner"),
     Format("{input_message}"),
     MessageInput(on_promocode_input),
     Row(
@@ -25,10 +28,11 @@ promocode_input = Window(
     ),
     parse_mode=ParseMode.HTML,
     state=Promocode.INPUT,
-    getter=promocode_input_getter,
+    getter=with_window_banner("promocode.input", promocode_input_getter),
 )
 
 promocode_target = Window(
+    DynamicMedia("banner"),
     Format("{target_message}"),
     ListGroup(
         Button(
@@ -50,10 +54,11 @@ promocode_target = Window(
     ),
     parse_mode=ParseMode.HTML,
     state=Promocode.TARGET,
-    getter=promocode_target_getter,
+    getter=with_window_banner("promocode.target", promocode_target_getter),
 )
 
 promocode_confirm = Window(
+    DynamicMedia("banner"),
     Format("{confirm_message}"),
     Format("{will_replace_message}"),
     Row(
@@ -72,7 +77,7 @@ promocode_confirm = Window(
     ),
     parse_mode=ParseMode.HTML,
     state=Promocode.CONFIRM,
-    getter=promocode_confirm_getter,
+    getter=with_window_banner("promocode.confirm", promocode_confirm_getter),
 )
 
 router = Dialog(promocode_input, promocode_target, promocode_confirm)
