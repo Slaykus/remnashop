@@ -10,6 +10,7 @@ def register_subscriptions_metadata() -> None:
     catalog.register_action_key("purchase_renew")
     catalog.register_action_key("purchase_change")
     catalog.register_action_key("subscription_card_back")
+    catalog.register_action_key("open_device_addon")
 
     # a trial is neither renewed nor changed: a purchase replaces it, link and all
     catalog.register_condition(
