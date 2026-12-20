@@ -52,6 +52,8 @@ class UserDto(BaseDto, TimestampMixin):
     email: Optional[str] = None
     login: Optional[str] = None
     password_hash: Optional[str] = None
+    # the customer has a fork password (user_password_legacy) to change; staff use password_hash
+    has_password: bool = False
 
     name: str
     role: Role = Role.USER

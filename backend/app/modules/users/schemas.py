@@ -66,6 +66,7 @@ class CurrentUserResponse(ResponseModel):
     role: RoleName
     effective_permissions: list[Permission]
     password_change_required: bool
+    has_password: bool = False
     is_review_account: bool
     language: str
     email: Optional[str]
