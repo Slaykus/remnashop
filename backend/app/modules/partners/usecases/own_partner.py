@@ -6,6 +6,7 @@ from app.core.actor import Actor
 from app.core.db.uow import UnitOfWork
 from app.core.error_codes import ErrorCode
 from app.core.exceptions import NotFoundError, ValidationError
+from app.core.security.permissions import Permission
 from app.core.usecase import UseCase
 from app.modules.partners.dto import (
     PartnerDto,
@@ -16,7 +17,7 @@ from app.modules.partners.repository import PartnerRepository
 
 
 class GetOwnPartnerOverviewUseCase(UseCase[None, PartnerOverviewDto]):
-    required_permission = None
+    required_permission = Permission.PUBLIC
 
     def __init__(self, partner_repository: PartnerRepository, uow: UnitOfWork) -> None:
         self._partner_repository = partner_repository
@@ -34,7 +35,7 @@ class GetOwnPartnerOverviewUseCase(UseCase[None, PartnerOverviewDto]):
 
 
 class RequestOwnPayoutUseCase(UseCase[None, PartnerDto]):
-    required_permission = None
+    required_permission = Permission.PUBLIC
 
     def __init__(self, partner_repository: PartnerRepository, uow: UnitOfWork) -> None:
         self._partner_repository = partner_repository
@@ -58,7 +59,7 @@ class RequestOwnPayoutUseCase(UseCase[None, PartnerDto]):
 
 
 class UpdateOwnPayoutDetailsUseCase(UseCase[str, PartnerDto]):
-    required_permission = None
+    required_permission = Permission.PUBLIC
 
     def __init__(self, partner_repository: PartnerRepository, uow: UnitOfWork) -> None:
         self._partner_repository = partner_repository

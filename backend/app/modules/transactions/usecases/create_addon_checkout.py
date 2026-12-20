@@ -16,6 +16,7 @@ from app.core.config import AppConfig
 from app.core.db.uow import UnitOfWork
 from app.core.enums import (
     AddOnType,
+    DiscountSource,
     PaymentGatewayType,
     PaymentMethodKind,
     PurchaseChannel,
@@ -131,9 +132,11 @@ class AddonCheckoutUseCase(UseCase[AddonCheckoutDto, AddonCheckoutResultDto, Use
                     payment_method=data.payment_method,
                     base_price=price,
                     discount_percent=0,
+                    discount_source=DiscountSource.NONE,
                     final_price=price,
                     anchor_base_price=price,
                     anchor_final_price=price,
+                    customer_email=actor.email,
                     idempotency_key=uuid4().hex,
                     expires_at=datetime_now() + _ORDER_TTL,
                 )

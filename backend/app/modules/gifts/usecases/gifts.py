@@ -13,6 +13,7 @@ from app.core.db.uow import UnitOfWork
 from app.core.enums import Currency, PurchaseChannel, PurchaseType
 from app.core.error_codes import ErrorCode
 from app.core.exceptions import NotFoundError, PermissionDeniedError, ValidationError
+from app.core.security.permissions import Permission
 from app.core.usecase import UseCase
 from app.core.utils.time import datetime_now
 from app.modules.gifts.repository import GiftRepository
@@ -58,7 +59,7 @@ class GiftClaimedDto:
 
 
 class CreateGiftUseCase(UseCase[CreateGiftDto, GiftCreatedDto]):
-    required_permission = None
+    required_permission = Permission.PUBLIC
 
     def __init__(
         self,
@@ -103,7 +104,7 @@ class CreateGiftUseCase(UseCase[CreateGiftDto, GiftCreatedDto]):
 
 
 class GetGiftUseCase(UseCase[str, GiftInfoDto]):
-    required_permission = None
+    required_permission = Permission.PUBLIC
 
     def __init__(
         self,
@@ -135,7 +136,7 @@ class GetGiftUseCase(UseCase[str, GiftInfoDto]):
 
 
 class GetGiftCodeUseCase(UseCase[str, str]):
-    required_permission = None
+    required_permission = Permission.PUBLIC
 
     def __init__(self, gift_repository: GiftRepository, uow: UnitOfWork) -> None:
         self._gifts = gift_repository
@@ -154,7 +155,7 @@ class GetGiftCodeUseCase(UseCase[str, str]):
 
 
 class ClaimGiftUseCase(UseCase[str, GiftClaimedDto]):
-    required_permission = None
+    required_permission = Permission.PUBLIC
 
     def __init__(
         self,

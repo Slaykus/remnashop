@@ -11,6 +11,7 @@ from app.core.actor import Actor
 from app.core.db.uow import UnitOfWork
 from app.core.error_codes import ErrorCode
 from app.core.exceptions import NotFoundError, ValidationError
+from app.core.security.permissions import Permission
 from app.core.usecase import UseCase
 from app.modules.advertising.dto import AdLinkDto, CreateAdLinkDto
 from app.modules.advertising.repository import AdLinkRepository
@@ -36,7 +37,7 @@ class OwnLinkDto:
 
 
 class CreateOwnPartnerLinkUseCase(UseCase[CreateOwnLinkDto, AdLinkDto]):
-    required_permission = None
+    required_permission = Permission.PUBLIC
 
     def __init__(
         self,
@@ -75,7 +76,7 @@ class CreateOwnPartnerLinkUseCase(UseCase[CreateOwnLinkDto, AdLinkDto]):
 
 
 class ListOwnPartnerLinksUseCase(UseCase[None, list[OwnLinkDto]]):
-    required_permission = None
+    required_permission = Permission.PUBLIC
 
     def __init__(
         self,
