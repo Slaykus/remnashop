@@ -5,9 +5,21 @@ from redis.asyncio import Redis
 
 from app.core.broker import broker
 from app.core.utils.lock import cron_lock
+from app.modules.users.repository import UserRepository
 from app.modules.users.usecases import BlockBlacklistMatchesUseCase
 
 _RECONCILE_LOCK_TTL_S: Final[int] = 10 * 60
+
+
+@broker.task(schedule=[{"cron": "*/15 * * * *"}])
+@inject(patch_module=True)
+async def sweep_expired_purchase_discount_task(
+    repository: FromDishka[UserRepository], redis: FromDishka[Redis]
+) -> None:
+    async with cron_lock(redis, "purchase_discount_expiry", ttl_seconds=10 * 60) as acquired:
+        if not acquired:
+            return
+        await repository.sweep_expired_purchase_discount()
 
 
 @broker.task(schedule=[{"cron": "0 * * * *"}])

@@ -341,6 +341,22 @@ class UserRepository:
         )
         return await self.session.scalar(stmt) or 0
 
+    async def sweep_expired_purchase_discount(self) -> int:
+        """Zero a one-shot purchase discount whose validity window has passed (fork expiry)."""
+        from app.core.db.models.user_extras import UserExtras
+        from app.core.utils.time import datetime_now
+
+        expired = select(UserExtras.user_id).where(
+            UserExtras.purchase_discount_expires_at.is_not(None),
+            UserExtras.purchase_discount_expires_at <= datetime_now(),
+        )
+        result = await self.session.execute(
+            update(User)
+            .where(User.id.in_(expired), User.purchase_discount > 0)
+            .values(purchase_discount=0, purchase_discount_promocode_id=None)
+        )
+        return int(result.rowcount or 0)
+
     async def spend_purchase_discount(self, user_id: int, percent: int) -> bool:
         # Atomic claim, like spend_trial: of two checkouts quoted against the
         # same one-shot discount only one sees rowcount 1.
