@@ -444,3 +444,12 @@ async def on_reissue_subscription_confirm(
         return
     await answer_notice(callback, runner.get("ntf-devices.reissued"))
     await dialog_manager.switch_to(state=Subscriptions.DEVICES)
+
+
+async def on_open_device_addon(
+    callback: CallbackQuery, widget: Button, dialog_manager: DialogManager
+) -> None:
+    from app.telegram.states import DeviceAddon
+
+    await dialog_manager.start(DeviceAddon.MAIN)
+

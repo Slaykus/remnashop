@@ -22,6 +22,11 @@ class Subscriptions(StatesGroup):
     DEVICE_CONFIRM_REISSUE = State()
 
 
+class DeviceAddon(StatesGroup):
+    MAIN = State()
+    CONFIRM = State()
+
+
 class Purchase(StatesGroup):
     PLAN = State()
     DURATION = State()

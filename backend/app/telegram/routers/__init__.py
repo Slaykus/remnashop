@@ -2,6 +2,7 @@ from aiogram import Router
 
 from app.telegram.routers import (
     custom,
+    device_addon,
     errors,
     menu,
     payment_result,
@@ -45,5 +46,6 @@ def setup_routers(router: Router) -> None:
         payment_result.dialog.router,
         promocode.dialog.router,
         referrals.dialog.router,
+        device_addon.dialog.router,
         custom.dialog.router,
     )

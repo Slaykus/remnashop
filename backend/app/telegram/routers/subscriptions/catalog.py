@@ -7,6 +7,7 @@ from app.telegram.routers.subscriptions.handlers import (
     on_devices_back,
     on_open_connect,
     on_open_devices,
+    on_open_device_addon,
     on_open_subscriptions,
     on_reissue_subscription_confirm,
     on_subscription_card_back,
@@ -22,6 +23,7 @@ def register_subscriptions_catalog() -> None:
     catalog.bind_action_handler("open_subscriptions", on_open_subscriptions)
     catalog.bind_action_handler("open_connect", on_open_connect)
     catalog.bind_action_handler("open_devices", on_open_devices)
+    catalog.bind_action_handler("open_device_addon", on_open_device_addon)
     catalog.bind_action_handler("devices_back", on_devices_back)
     catalog.bind_action_handler("subscription_card_back", on_subscription_card_back)
     catalog.bind_action_handler("delete_device", on_device_delete_confirm)
