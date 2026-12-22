@@ -65,7 +65,11 @@ async def send_message(
     try:
         return _rewrite_file_url(
             await bridge.send_message(
-                actor.id, payload.text, actor.username or actor.name or "", actor.telegram_id
+                web_user_id=actor.id,
+                text=payload.text,
+                display_name=actor.name or "",
+                panel_telegram_id=actor.telegram_id,
+                username=actor.username,
             )
         )
     except (SupportNotConfiguredError, SupportUnavailableError) as error:
@@ -120,10 +124,12 @@ async def upload_file(
     try:
         result = await bridge.upload_file(
             web_user_id=actor.id,
-            display_name=actor.username or actor.name or "",
+            display_name=actor.name or "",
             filename=file.filename or "file",
             content=bytes(content),
             content_type=file.content_type or "application/octet-stream",
+            panel_telegram_id=actor.telegram_id,
+            username=actor.username,
         )
         return _rewrite_file_url(result)
     except (SupportNotConfiguredError, SupportUnavailableError) as error:

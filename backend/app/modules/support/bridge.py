@@ -40,6 +40,7 @@ class SupportBridge:
         text: str,
         display_name: str,
         panel_telegram_id: Optional[int],
+        username: Optional[str] = None,
     ) -> dict[str, Any]:
         self._check()
         try:
@@ -51,6 +52,7 @@ class SupportBridge:
                         "text": text,
                         "display_name": display_name,
                         "panel_telegram_id": panel_telegram_id,
+                        "username": username,
                     },
                     headers=self._headers(),
                     timeout=30,
@@ -108,13 +110,24 @@ class SupportBridge:
         filename: str,
         content: bytes,
         content_type: str,
+        panel_telegram_id: Optional[int] = None,
+        username: Optional[str] = None,
     ) -> dict[str, Any]:
         self._check()
         try:
             async with httpx.AsyncClient() as client:
                 r = await client.post(
                     f"{self._base}/web/message/file",
-                    params={"web_user_id": web_user_id, "display_name": display_name},
+                    params={
+                        k: v
+                        for k, v in {
+                            "web_user_id": web_user_id,
+                            "display_name": display_name,
+                            "panel_telegram_id": panel_telegram_id,
+                            "username": username,
+                        }.items()
+                        if v is not None
+                    },
                     files={"file": (filename, content, content_type)},
                     headers=self._headers(),
                     timeout=60,
