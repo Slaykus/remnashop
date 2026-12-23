@@ -90,4 +90,5 @@ class TelegramOAuthClient:
                 _TOKEN_ENDPOINT,
                 code=code,
                 code_verifier=code_verifier,
+                redirect_uri=redirect_uri,
             )
