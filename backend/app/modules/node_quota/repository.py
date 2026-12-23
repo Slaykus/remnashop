@@ -1,7 +1,8 @@
 from datetime import datetime
 from typing import Optional
 
-from sqlalchemy import insert, select, update
+from sqlalchemy import select, update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db.models.user_node_quota import UserNodeQuota
@@ -22,7 +23,7 @@ class NodeQuotaRepository:
         ).scalar_one_or_none()
 
     async def upsert(self, user_id: int, **values) -> None:
-        stmt = insert(UserNodeQuota).values(user_id=user_id, **values)
+        stmt = pg_insert(UserNodeQuota).values(user_id=user_id, **values)
         await self.session.execute(
             stmt.on_conflict_do_update(index_elements=[UserNodeQuota.user_id], set_=values)
         )
