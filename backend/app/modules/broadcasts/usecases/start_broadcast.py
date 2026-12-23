@@ -88,7 +88,7 @@ class StartBroadcastUseCase(UseCase[int, None]):
             )
             if not content:
                 continue
-            text = content.get("text") or ""
+            text = content.text or ""
             await self._feed_repository.add(
                 user_id=uid,
                 outbox_id=-broadcast_id,
