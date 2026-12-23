@@ -3,7 +3,7 @@ from typing import Final, Optional, Union
 from loguru import logger
 
 from app.core.actor import Actor
-from app.core.config import AppConfig
+from app.core.config import AdminTelegramRoute, AppConfig
 from app.core.db.uow import UnitOfWork
 from app.core.enums import Locale, Role, SessionAudience
 from app.core.events import visible_event_ip
@@ -126,16 +126,65 @@ class DeliverNotificationUseCase(UseCase[DeliverNotificationDto, None]):
             layout.sections, data.payload, load_user=layout.load_user
         )
 
+    async def _send_group_card(
+        self,
+        data: DeliverNotificationDto,
+        route: AdminTelegramRoute,
+        renderer: NotificationRenderer,
+        token: str,
+        proxy: Optional[str],
+        targets: list[tuple[UserDto, frozenset[NotificationChannel]]],
+        card_data: CardData,
+    ) -> None:
+        # one card per topic, in the first recipient's language (RU without recipients)
+        reader = targets[0][0] if targets else None
+        locale = reader.language if reader is not None else Locale.RU
+        ip = (
+            visible_event_ip(reader, data.event_type, data.payload, data.ip_address)
+            if reader is not None
+            else data.ip_address
+        )
+        args = _with_gateway_name(renderer, locale, notification_args(data.payload, ip, locale))
+        title, body = renderer.render(locale, data.event_type, args)
+        if len(body) > MAX_BODY_LENGTH:
+            body = body[: MAX_BODY_LENGTH - 1] + "…"
+        notes = _coalescing_notes(renderer, reader, data) if reader is not None else ""
+        try:
+            await self._telegram_queue.send(
+                token,
+                proxy,
+                route.chat_id,
+                build_telegram_card(
+                    renderer,
+                    locale,
+                    event_type=data.event_type,
+                    payload=data.payload,
+                    args={k: _cut(v) for k, v in args.items()},
+                    data=card_data,
+                    build=self._config.build,
+                    title=title,
+                    body=body,
+                    notes=notes,
+                ),
+                thread_id=route.thread_id,
+            )
+        except Exception:
+            logger.exception(f"Telegram group notification for {data.event_type} failed")
+
     async def _execute(self, actor: Actor, data: DeliverNotificationDto) -> None:
         group = group_of(data.event_type)
         if group is None or not _for_admins(data):
             return
+        routes = self._config.admin_tg_routes
+        # fork port: a configured topic takes the card instead of per-staff DMs;
+        # an event-level route wins over its group's
+        route = routes.get(data.event_type) or routes.get(group.value)
         try:
             async with self._uow:
                 users = await self._user_repository.list_by_roles(_RECIPIENT_ROLES)
             targets = [(u, _wanted_channels(u, group, data.actor_id)) for u in users]
             targets = [(u, channels) for u, channels in targets if channels]
-            if not targets:
+            if not targets and route is None:
                 return
             renderer = await self._renderer_factory.build()
             token, proxy = await self._bot_token_source.get_bot_token()
@@ -143,6 +192,8 @@ class DeliverNotificationUseCase(UseCase[DeliverNotificationDto, None]):
             # nothing sent yet, so running the whole task again is safe
             raise RetryableTaskError(f"Notification for {data.event_type} not sent") from error
         card_data = await self._card_data(data, targets) if token else CardData()
+        if route is not None and token:
+            await self._send_group_card(data, route, renderer, token, proxy, targets, card_data)
         for user, channels in targets:
             ip = visible_event_ip(user, data.event_type, data.payload, data.ip_address)
             args = _with_gateway_name(
@@ -163,7 +214,12 @@ class DeliverNotificationUseCase(UseCase[DeliverNotificationDto, None]):
                     )
                 except Exception:
                     logger.exception(f"Push notification for {user.log} failed")
-            if NotificationChannel.TELEGRAM in channels and token and user.telegram_id:
+            if (
+                NotificationChannel.TELEGRAM in channels
+                and token
+                and user.telegram_id
+                and route is None
+            ):
                 try:
                     await self._telegram_queue.send(
                         token,

@@ -2,7 +2,7 @@ from pathlib import Path
 from typing import Optional, Self
 
 from cryptography.fernet import Fernet
-from pydantic import Field, SecretStr, ValidationInfo, field_validator
+from pydantic import BaseModel, Field, SecretStr, ValidationInfo, field_validator
 
 from app.core.config.base import BaseConfig
 from app.core.config.bot import BotConfig
@@ -18,6 +18,13 @@ from app.core.constants import API_V1, ASSETS_DIR, MEDIA_DIR, PAYMENTS_WEBHOOK_P
 from app.core.enums import PaymentGatewayType
 from app.core.types import StringList
 from app.core.utils.validators import is_valid_domain
+
+
+class AdminTelegramRoute(BaseModel):
+    """Fork port: a supergroup topic admin cards go to instead of staff DMs."""
+
+    chat_id: int
+    thread_id: Optional[int] = None
 
 
 class AppConfig(BaseConfig, env_prefix="APP_"):
@@ -44,6 +51,10 @@ class AppConfig(BaseConfig, env_prefix="APP_"):
     build: BuildConfig = Field(default_factory=BuildConfig)
     log: LogConfig = Field(default_factory=LogConfig)
     worker: WorkerConfig = Field(default_factory=WorkerConfig)
+
+    # keys are notification group values or event type names (an event wins over its
+    # group); unset groups keep the upstream per-staff DM delivery
+    admin_tg_routes: dict[str, AdminTelegramRoute] = Field(default_factory=dict)
 
     @property
     def translations_dir(self) -> Path:

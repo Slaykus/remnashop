@@ -1,5 +1,6 @@
-from app.core.config.app import AppConfig
+from app.core.config.app import AdminTelegramRoute, AppConfig
 
 __all__ = [
+    "AdminTelegramRoute",
     "AppConfig",
 ]
