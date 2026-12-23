@@ -41,7 +41,7 @@ class GetCustomerFeedUseCase(UseCase[None, CustomerFeedDto, UserDto]):
                 # admin broadcasts carry their own localized title/text in args
                 title = row.args.get("title") or ""
                 body = row.args.get("text") or ""
-                url = row.args.get("url")
+                url = row.args.get("url") or ""
             else:
                 title, body = renderer.render(
                     actor.language,
