@@ -20,6 +20,7 @@ from app.modules.broadcasts.api import admin_router as broadcasts_admin_router
 from app.modules.cabinet_auth.api import router as cabinet_auth_router
 from app.modules.connect_guide.api import admin_router as connect_guide_admin_router
 from app.modules.connect_guide.api import router as connect_guide_router
+from app.modules.guides.api.public_router import router as guides_router
 from app.modules.customer_notifications.api import (
     public_router as customer_notifications_public_router,
 )
@@ -98,6 +99,7 @@ ROUTERS: Final[tuple[APIRouter, ...]] = (
     settings_shop_router,
     connect_guide_admin_router,
     connect_guide_router,
+    guides_router,
     plans_admin_router,
     plans_addons_router,
     plans_pricing_router,
@@ -166,6 +168,7 @@ CABINET_ROUTERS: Final[tuple[APIRouter, ...]] = (
     settings_router,
     settings_shop_router,
     connect_guide_router,
+    guides_router,
     emoji_packs_router,
     promocodes_public_router,
     advertising_public_router,

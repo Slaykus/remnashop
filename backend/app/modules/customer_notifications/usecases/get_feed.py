@@ -37,11 +37,18 @@ class GetCustomerFeedUseCase(UseCase[None, CustomerFeedDto, UserDto]):
         renderer = await self._renderer_factory.build()
         items = []
         for row in rows:
-            title, body = renderer.render(
-                actor.language,
-                f"Customer{row.event_type}",
-                customer_render_args(row.args, actor.language, row.event_type),
-            )
+            if row.event_type == "BroadcastEvent":
+                # admin broadcasts carry their own localized title/text in args
+                title = row.args.get("title") or ""
+                body = row.args.get("text") or ""
+                url = row.args.get("url")
+            else:
+                title, body = renderer.render(
+                    actor.language,
+                    f"Customer{row.event_type}",
+                    customer_render_args(row.args, actor.language, row.event_type),
+                )
+                url = customer_url(row.event_type, row.subscription_id, row.args)
             if not body:  # the event type lost its translation
                 continue
             items.append(
@@ -50,7 +57,7 @@ class GetCustomerFeedUseCase(UseCase[None, CustomerFeedDto, UserDto]):
                     event_type=row.event_type,
                     title=premium_emoji_glyphs(title),
                     body=premium_emoji_glyphs(body),
-                    url=customer_url(row.event_type, row.subscription_id, row.args),
+                    url=url,
                     created_at=row.created_at,
                     read=row.read_at is not None,
                 )

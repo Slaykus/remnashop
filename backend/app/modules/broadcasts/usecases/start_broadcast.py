@@ -23,6 +23,7 @@ from app.modules.broadcasts.telegram_api import (
     send_broadcast_message,
 )
 from app.modules.broadcasts.validation import promocode_is_usable
+from app.modules.customer_notifications.repository import CustomerNotificationRepository
 from app.modules.promocodes import PromocodeRepository
 from app.modules.settings import SettingsRepository
 
@@ -54,6 +55,7 @@ class StartBroadcastUseCase(UseCase[int, None]):
         config: AppConfig,
         deliver_dispatch: DeliverBroadcastDispatch,
         email_dispatch: DeliverBroadcastEmailDispatch,
+        feed_repository: CustomerNotificationRepository,
         uow: UnitOfWork,
         event_publisher: EventPublisher,
     ) -> None:
@@ -65,8 +67,39 @@ class StartBroadcastUseCase(UseCase[int, None]):
         self._config = config
         self._deliver_dispatch = deliver_dispatch
         self._email_dispatch = email_dispatch
+        self._feed_repository = feed_repository
         self._uow = uow
         self._event_publisher = event_publisher
+
+    async def _publish_to_cabinet(self, broadcast, broadcast_id: int) -> None:
+        user_ids = await self._recipient_repository.user_ids(broadcast_id)
+        if not user_ids:
+            return
+        contexts = await self._recipient_repository.recipient_contexts(user_ids)
+        for uid in user_ids:
+            ctx = contexts.get(uid)
+            locale = (
+                ctx.language
+                if ctx is not None and ctx.language in broadcast.contents
+                else broadcast.default_locale
+            )
+            content = broadcast.contents.get(locale) or next(
+                iter(broadcast.contents.values()), None
+            )
+            if not content:
+                continue
+            text = content.get("text") or ""
+            await self._feed_repository.add(
+                user_id=uid,
+                outbox_id=-broadcast_id,
+                event_type="BroadcastEvent",
+                args={
+                    "broadcast_id": broadcast_id,
+                    "title": broadcast.title or text.split("\n")[0][:120],
+                    "text": text,
+                },
+                subscription_id=None,
+            )
 
     async def _execute(self, actor: Actor, data: int) -> None:
         now = datetime_now()
@@ -99,6 +132,9 @@ class StartBroadcastUseCase(UseCase[int, None]):
                     (await self._settings_repository.get_shop_settings()).zone,
                 )
             await self._broadcast_repository.mark_sending(data, total, broadcast.started_at or now)
+            # the cabinet bell gets every broadcast too, not only TG/email: one feed entry
+            # per recipient, deduped by the synthetic outbox id on redelivery
+            await self._publish_to_cabinet(broadcast, data)
             await self._event_publisher.publish(
                 BroadcastStartedEvent(broadcast_id=data, total=total, promocode_dropped=dropped)
             )

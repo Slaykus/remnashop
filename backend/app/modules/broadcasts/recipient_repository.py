@@ -428,6 +428,14 @@ class BroadcastRecipientRepository:
             for row, user in rows.tuples()
         ], total or 0
 
+    async def user_ids(self, broadcast_id: int) -> builtins.list[int]:
+        rows = await self.session.execute(
+            select(BroadcastRecipient.user_id).where(
+                BroadcastRecipient.broadcast_id == broadcast_id
+            )
+        )
+        return [r[0] for r in rows.all()]
+
     async def recipient_contexts(
         self, user_ids: builtins.list[int]
     ) -> dict[int, RecipientContextDto]:
