@@ -91,7 +91,7 @@ async def check_node_traffic_task(
         if any(q.period_start < period_start for q in quotas):
             await _reset_monthly(quota_repository, subscription_repository, sdk, uow, cfg)
         traffic = await _collect_traffic(
-            sdk, cfg.node_uuids, period_start.isoformat(), now.isoformat()
+            sdk, cfg.node_uuids, period_start.date().isoformat(), now.date().isoformat()
         )
         if traffic is None:
             return
