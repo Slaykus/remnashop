@@ -9,6 +9,8 @@ from app.modules.referrals.dispatch import (
     CheckReferralMilestoneDispatch,
 )
 from app.modules.referrals.milestone_repository import MilestoneRepository
+from app.modules.referrals.invitations import ReferralInvitations
+from app.modules.referrals.invite_repository import ReferralInviteRepository
 from app.modules.referrals.repository import ReferralRepository
 from app.modules.referrals.tasks import (
     assign_referral_rewards_task,
@@ -22,19 +24,23 @@ from app.modules.referrals.usecases import (
     AttachInvitedUserUseCase,
     AttachReferralOnRegistrationUseCase,
     CheckReferralMilestoneUseCase,
+    CreateOwnReferralInviteUseCase,
     DetachInvitedUserUseCase,
     GetOwnReferralStatsUseCase,
     GetReferralSettingsUseCase,
     GetReferralSummaryUseCase,
     GetUserReferralRevenueUseCase,
     GetUserReferralStatsUseCase,
+    IsDeadReferralLinkUseCase,
     ListBonusDaysTargetsUseCase,
     ListInvitedUsersUseCase,
     ListOwnInvitedUsersUseCase,
+    ListOwnReferralInvitesUseCase,
     ListReferralsUseCase,
     ListUserReferralRewardsUseCase,
     PreviewAttachInvitedUserUseCase,
     PreviewDetachInvitedUserUseCase,
+    PruneReferralInvitesUseCase,
     RedeemBonusDaysUseCase,
     ResetOwnReferralCodeUseCase,
     ResetReferralCodeUseCase,
@@ -44,6 +50,7 @@ from app.modules.referrals.usecases import (
     UpdateReferralSettingsUseCase,
 )
 from app.modules.subscriptions import ReferrerLookup
+from app.modules.users import ReferralCodeRedeemer
 
 
 class ReferralsProvider(Provider):
@@ -51,6 +58,9 @@ class ReferralsProvider(Provider):
 
     referral_repository = provide(ReferralRepository)
     milestone_repository = provide(MilestoneRepository)
+    referral_invite_repository = provide(ReferralInviteRepository)
+    referral_invitations = provide(ReferralInvitations)
+    referral_code_redeemer = alias(source=ReferralInvitations, provides=ReferralCodeRedeemer)
     bonus_days_targets = provide(BonusDaysTargets)
     use_cases = provide_all(
         AdjustUserPointsUseCase,
@@ -79,6 +89,10 @@ class ReferralsProvider(Provider):
         PreviewAttachInvitedUserUseCase,
         PreviewDetachInvitedUserUseCase,
         CheckReferralMilestoneUseCase,
+        ListOwnReferralInvitesUseCase,
+        CreateOwnReferralInviteUseCase,
+        PruneReferralInvitesUseCase,
+        IsDeadReferralLinkUseCase,
     )
     referrer_lookup = alias(source=ReferralRepository, provides=ReferrerLookup)
 

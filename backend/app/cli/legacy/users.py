@@ -91,7 +91,7 @@ def transform_users(
     roles = _FORK_ROLES if fork else _LEGACY_ROLES
     owner_id = pick_owner_id(rows, bot_owner_id)
     if owner_id is None:
-        report.notes.append("No owner in the legacy data: create one via POST /auth/bootstrap")
+        report.notes.append("No owner in the legacy data: create one from the dashboard")
     email_holders = _email_holders(rows, live_subscription_user_ids)
     taken_codes = {
         row["referral_code"]

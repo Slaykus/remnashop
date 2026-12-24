@@ -8,7 +8,7 @@ from app.core.db.base import BaseSql
 
 
 class UserExtras(BaseSql):
-    """Fork per-user counters (migration 1070): milestone paid-referral count and
+    """Fork per-user counters (migration 1085): milestone paid-referral count and
     the one-shot purchase-discount expiry."""
 
     __tablename__ = "user_extras"

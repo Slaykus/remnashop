@@ -14,6 +14,7 @@ from app.modules.referrals.usecases import (
     AssignReferralRewardsUseCase,
     AttachReferralOnRegistrationUseCase,
     CheckReferralMilestoneUseCase,
+    PruneReferralInvitesUseCase,
     ResumeBonusRenewalUseCase,
     ReverseReferralRewardsUseCase,
 )
@@ -88,3 +89,11 @@ async def check_referral_milestone_task(
     use_case: FromDishka[CheckReferralMilestoneUseCase],
 ) -> None:
     await use_case.system(user_id)
+
+
+@broker.task(schedule=[{"cron": "25 4 * * *"}])
+@inject(patch_module=True)
+async def prune_referral_invites_task(
+    use_case: FromDishka[PruneReferralInvitesUseCase],
+) -> None:
+    await use_case.system()

@@ -1,6 +1,6 @@
 """Partner program: per-partner terms, per-payment accruals, payout facts.
 
-Mirrors the fork's partner tables (created by migration 1070). An accrual is
+Mirrors the fork's partner tables (created by migration 1085). An accrual is
 computed once at payment confirmation and never recomputed; a payout is a fact.
 """
 

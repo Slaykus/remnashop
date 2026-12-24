@@ -64,21 +64,30 @@ from app.modules.subscriptions.events import (
     SubscriptionNotConnectedEvent,
     SubscriptionPurchasedEvent,
     SubscriptionRenewedEvent,
+    SubscriptionSwitchOffEvent,
     SubscriptionTrafficLimitedEvent,
     SubscriptionTrafficThresholdEvent,
+    SwitchOffLiftedBy,
+    SwitchOffSource,
     TorrentBlockerReportEvent,
 )
 from app.modules.subscriptions.tasks import apply_blacklist_subscription_action_task
 from app.modules.transactions.events import (
     PaidOrderNotFulfilledEvent,
     TransactionCanceledEvent,
+    TransactionChargebackEvent,
     TransactionExpiredEvent,
     TransactionPartiallyRefundedEvent,
     TransactionRefundedEvent,
 )
 from app.modules.transactions.tasks import notify_payment_waitlist_task
 from app.modules.users.dto import CabinetSignInMethod, UserDto
-from app.modules.users.events import CabinetUserRegisteredEvent, TelegramUserRegisteredEvent
+from app.modules.users.events import (
+    CabinetUserRegisteredEvent,
+    TelegramUserRegisteredEvent,
+    UserBlockChangedEvent,
+    UsersBulkUnblockedEvent,
+)
 from app.worker.subscribers import register_all_subscribers
 
 _USER = UserDto(id=1, login="owner", name="owner", role=Role.OWNER, language=Locale.EN)
@@ -112,6 +121,9 @@ _REGISTERED_EVENTS: dict[str, BaseEvent] = {
             gateway_type="YOOKASSA",
             amount="10.00",
             currency="USD",
+        ),
+        TransactionChargebackEvent(
+            order_id=1, user_id=1, gateway_type="PLATEGA", amount="5.00", currency="RUB"
         ),
         TransactionPartiallyRefundedEvent(
             order_id=1, user_id=1, gateway_type="YOOKASSA", amount="5.00", currency="USD"
@@ -178,6 +190,18 @@ _REGISTERED_EVENTS: dict[str, BaseEvent] = {
         SubscriptionGrantedEvent(
             actor=_USER, target=_TARGET, subscription_id=1, plan_id=1, duration_days=30
         ),
+        SubscriptionSwitchOffEvent(
+            actor=_USER,
+            target=_TARGET,
+            action="lift",
+            source=SwitchOffSource.ADMIN,
+            subscription_id=1,
+            until=None,
+            reason="TORRENT",
+            comment=None,
+            notify_customer=False,
+            lifted_by=SwitchOffLiftedBy.TIMER,
+        ),
         ReferralRewardIssuedEvent(
             user=_USER, level=1, reward_type=ReferralRewardType.EXTRA_DAYS, amount="7"
         ),
@@ -185,6 +209,8 @@ _REGISTERED_EVENTS: dict[str, BaseEvent] = {
         ReferralAttachedEvent(user=_USER, referrer_id=2, rewarded=True),
         AccessSettingsChangedEvent(actor=_USER, payments_reenabled=True),
         BlacklistReconciledEvent(blocked_user_ids=[1]),
+        UserBlockChangedEvent(actor=_USER, target=_TARGET, action="unblock"),
+        UsersBulkUnblockedEvent(actor=_USER, count=1, user_ids=[1]),
         AccountsMergedEvent(actor=_USER, target=_TARGET, source=_USER, choices={"name": "target"}),
         PromocodeDiscountExpiringEvent(
             user=_USER, promocode_id=1, code="SALE", percent=10, hours=24

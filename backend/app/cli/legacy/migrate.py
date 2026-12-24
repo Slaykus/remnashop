@@ -35,6 +35,7 @@ from app.cli.legacy.settings import transform_settings
 from app.cli.legacy.subscriptions import (
     credit_segments,
     migrated_subscription_ids,
+    switch_offs,
     transform_subscriptions,
 )
 from app.cli.legacy.transactions import transform_transactions
@@ -62,6 +63,7 @@ from app.core.db.models import (
     ReferralReward,
     ReferralSettings,
     Subscription,
+    SubscriptionSwitchOff,
     Transaction,
     User,
 )
@@ -348,8 +350,9 @@ async def _transfer(
 
     legacy_users = await _read(connection, "users")
     device_entitlements: list[dict[str, Any]] = []
+    legacy_subscriptions = await _read(connection, "subscriptions")
     subscriptions = transform_subscriptions(
-        await _read(connection, "subscriptions"),
+        legacy_subscriptions,
         users={int(user["id"]): user for user in legacy_users},
         current_subscription_ids={
             int(user["current_subscription_id"])
@@ -462,6 +465,7 @@ async def _transfer(
         (Subscription, subscriptions),
         (CreditSegment, credit_segments(subscriptions)),
         (AddOnEntitlement, device_entitlements),
+        (SubscriptionSwitchOff, switch_offs(legacy_subscriptions, subscriptions)),
         (Transaction, transactions),
         (AddOn, legacy_addons),
         (Promocode, promocodes),

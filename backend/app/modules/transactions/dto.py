@@ -4,8 +4,6 @@ from decimal import Decimal
 from enum import StrEnum, auto
 from typing import Final, Literal, Optional
 
-from pydantic import Field
-
 from app.core.constants import DEFAULT_PAGE_SIZE, ZERO_AMOUNT
 from app.core.dto import BaseDto, TimestampMixin
 from app.core.enums import (
@@ -89,6 +87,23 @@ class PaymentMethodDto:
     is_recommended: bool = False
 
 
+@dataclass(frozen=True, kw_only=True)
+class SavedMethodOfferDto:
+    saved_method_id: int
+    gateway_type: PaymentGatewayType
+    currency: Currency
+    kind: Optional[PaymentMethodKind]
+    last4: Optional[str]
+    expiry_month: Optional[int]
+    expiry_year: Optional[int]
+    # the method whose markup applies; None: the gateway's own
+    payment_method: Optional[PaymentMethodKind]
+    requires_email: bool
+    asks_email: bool
+    recurring_available: bool
+    recurring_required: bool
+
+
 class TransactionDto(BaseDto, TimestampMixin):
     user_id: int
     plan_id: Optional[int]
@@ -125,14 +140,14 @@ class TransactionDto(BaseDto, TimestampMixin):
     fulfilled_subscription_id: Optional[int] = None
     added_days: Optional[int] = None
     paid_at: Optional[datetime] = None
+    chargeback_at: Optional[datetime] = None
     is_test: bool = False
     is_gift: bool = False
     recurring_consent_id: Optional[int] = None
     is_recurring: bool = False
     yookassa_receipt_vat_code: Optional[int] = None
-    # only from an authenticated provider status response; never leaves the API
-    saved_payment_method_id: Optional[str] = Field(default=None, repr=False)
-    payment_method_shop_id: Optional[str] = None
+    saved_method_id: Optional[int] = None
+    saved_charge_at: Optional[datetime] = None
     fulfillment_hold: Optional[FulfillmentHold] = None
     fulfillment_approved: bool = False
     purchase_discount_returned: bool = False
@@ -186,6 +201,8 @@ class CreateTransactionDto:
     recurring_consent_id: Optional[int] = None
     is_recurring: bool = False
     yookassa_receipt_vat_code: Optional[int] = None
+    saved_method_id: Optional[int] = None
+    saved_charge_at: Optional[datetime] = None
     change_credit: Decimal = ZERO_AMOUNT
 
 
@@ -236,6 +253,8 @@ class CreateCheckoutDto:
     replaces_order_id: Optional[int] = None
     # a gift: paid by the buyer, delivered as a one-time subscription promocode
     is_gift: bool = False
+    # charge this saved card right away; it decides the gateway and the method
+    saved_method_id: Optional[int] = None
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -322,6 +341,7 @@ class GetTransactionSummaryDto:
     user_id: Optional[int] = None
     subscription_id: Optional[int] = None
     unfulfilled: bool = False
+    chargeback: bool = False
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -347,6 +367,7 @@ class ListTransactionsDto:
     search: Optional[str] = None
     user_id: Optional[int] = None
     unfulfilled: bool = False
+    chargeback: bool = False
     # keyset cursor: orders listed after this one, so new orders don't shift "load more"
     before_id: Optional[int] = None
     page: int = 1

@@ -1,11 +1,14 @@
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 
 import type { BroadcastDelivery } from "@entities/broadcasts/api";
 import { Mail, Megaphone, Send } from "lucide-react";
 
+import { TELEGRAM_CHANNEL_SECTION_ID } from "@features/bot-requirements/TelegramChannelForm";
 import { Row } from "@shared/ui/glass/Row";
 import { Switch } from "@shared/ui/glass/Switch";
 import { PillTabs } from "@shared/ui/PillTabs";
+import { SelectDropdown } from "@shared/ui/SelectDropdown";
 
 import { setDelivery, setEmailFallback } from "@pages/broadcasts/editor/form";
 import type { EditorForm } from "@pages/broadcasts/editor/form";
@@ -31,12 +34,26 @@ export function DeliveryPicker({ form, onChange, channelName, channelMissing, di
         label={t("broadcasts.editor.delivery.title")}
         description={t(`broadcasts.editor.delivery.hint.${form.delivery}`)}
       >
-        <PillTabs
-          items={DELIVERIES.map((delivery) => ({ key: delivery, label: t(`broadcasts.editor.delivery.option.${delivery}`) }))}
-          activeKey={form.delivery}
-          onSelect={(delivery) => onChange(setDelivery(form, delivery))}
-          disabled={disabled}
-        />
+        {/* phone: three options don't fit beside the icon, a dropdown does */}
+        <div className="max-md:hidden">
+          <PillTabs
+            items={DELIVERIES.map((delivery) => ({ key: delivery, label: t(`broadcasts.editor.delivery.option.${delivery}`) }))}
+            activeKey={form.delivery}
+            onSelect={(delivery) => onChange(setDelivery(form, delivery))}
+            disabled={disabled}
+          />
+        </div>
+        <div className="md:hidden">
+          <SelectDropdown
+            size="compact"
+            glassPopover
+            value={form.delivery}
+            placeholder=""
+            options={DELIVERIES.map((delivery) => ({ value: delivery, label: t(`broadcasts.editor.delivery.option.${delivery}`) }))}
+            onChange={(delivery) => onChange(setDelivery(form, delivery as BroadcastDelivery))}
+            disabled={disabled}
+          />
+        </div>
       </Row>
       {form.delivery === "TELEGRAM" && (
         <Row
@@ -59,7 +76,18 @@ export function DeliveryPicker({ form, onChange, channelName, channelMissing, di
               ? t("broadcasts.editor.channel.titleNamed", { name: channelName })
               : t("broadcasts.editor.channel.title")
           }
-          description={t("broadcasts.editor.channel.hint")}
+          description={
+            channelMissing ? (
+              <Link
+                to={`/dashboard/settings/bot#${TELEGRAM_CHANNEL_SECTION_ID}`}
+                className="text-primary hover:underline"
+              >
+                {t("broadcasts.editor.channel.missing")}
+              </Link>
+            ) : (
+              t("broadcasts.editor.channel.hint")
+            )
+          }
         >
           <Switch
             checked={form.post_to_channel}

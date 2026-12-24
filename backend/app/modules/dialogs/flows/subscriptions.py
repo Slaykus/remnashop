@@ -100,6 +100,7 @@ def register_subscriptions_metadata() -> None:
                 "device_limit",
                 "auto_renew",
                 "grace",
+                "hold",
             ),
             buttons=(
                 catalog.CatalogButton(

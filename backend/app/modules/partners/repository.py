@@ -16,7 +16,7 @@ from app.modules.partners.dto import (
     UpdatePartnerDto,
 )
 
-# sidecar tables from migration 1070 (no ORM models): first-touch attribution
+# sidecar tables from migration 1085 (no ORM models): first-touch attribution
 _AD_LINK_EXTRAS = table(
     "ad_link_extras",
     column("ad_link_id"),

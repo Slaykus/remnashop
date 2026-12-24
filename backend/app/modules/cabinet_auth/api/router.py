@@ -64,6 +64,7 @@ from app.modules.cabinet_auth.attempts import (
     TELEGRAM_FAILURES,
 )
 from app.modules.cabinet_auth.dto import InviteCodesDto
+from app.modules.cabinet_auth.email_device import EMAIL_DEVICE_COOKIE, set_email_device_cookie
 from app.modules.cabinet_auth.usecases import (
     BotSignInUseCase,
     CabinetOAuthAuthorizeUseCase,
@@ -175,6 +176,7 @@ async def cabinet_email_code(
         _invite_codes(body.ref, body.ad, body.first_touch),
         captcha_token=body.captcha_token,
         client_ip=resolve_client_ip(request),
+        device_token=request.cookies.get(EMAIL_DEVICE_COOKIE),
     )
 
 
@@ -201,12 +203,16 @@ async def cabinet_email_verify(
             resolve_client_ip(request),
             request.headers.get("user-agent"),
             body.legal_locale,
+            request.cookies.get(EMAIL_DEVICE_COOKIE),
         )
     except AppError as error:
         if error.code in EMAIL_VERIFY_FAILURES:
             await guard.record_failure()
         raise
     set_audience_cookies(response, issued, config.secure_cookies, SessionAudience.CABINET)
+    set_email_device_cookie(
+        response, body.email, config.jwt_secret.get_secret_value(), config.secure_cookies
+    )
     return CabinetAuthResponse(access_token=issued.access_token, expires_in=TTL_15M)
 
 

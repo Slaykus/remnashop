@@ -9,6 +9,7 @@ from app.telegram.routers import (
     promocode,
     purchase,
     referrals,
+    saved_methods,
     subscriptions,
 )
 from app.telegram.routers.bot_member import handlers as bot_member_handlers
@@ -42,6 +43,7 @@ def setup_routers(router: Router) -> None:
         menu.dialog.router,
         menu.trial_captcha.router,
         subscriptions.dialog.router,
+        saved_methods.dialog.router,
         purchase.dialog.router,
         payment_result.dialog.router,
         promocode.dialog.router,

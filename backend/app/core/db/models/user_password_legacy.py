@@ -5,7 +5,7 @@ from app.core.db.base import BaseSql
 
 
 class UserPasswordLegacy(BaseSql):
-    """Fork web-cabinet password hash, verbatim (migration 1071)."""
+    """Fork web-cabinet password hash, verbatim (migration 1086)."""
 
     __tablename__ = "user_password_legacy"
 

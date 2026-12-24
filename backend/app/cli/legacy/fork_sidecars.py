@@ -2,7 +2,7 @@
 
 Partners (program/earnings/payouts), node quota, ad-link bonus/promo extras,
 per-user milestone counters and the ad-click history. Tables are created by
-migration 1070; ids are preserved so the feature port can attach to them.
+migration 1085; ids are preserved so the feature port can attach to them.
 """
 
 from collections.abc import Mapping, Sequence

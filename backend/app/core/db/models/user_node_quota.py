@@ -8,7 +8,7 @@ from app.core.db.base import BaseSql
 
 
 class UserNodeQuota(BaseSql):
-    """Fork per-user monitored-node traffic quota (migration 1070), keyed by user_id."""
+    """Fork per-user monitored-node traffic quota (migration 1085), keyed by user_id."""
 
     __tablename__ = "user_node_quota"
 
