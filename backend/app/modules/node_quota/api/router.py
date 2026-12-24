@@ -13,6 +13,7 @@ from pydantic import BaseModel
 
 from app.api.dependencies.public import get_cabinet_user
 from app.api.errors import error_responses
+from app.core.error_codes import ErrorCode
 from app.core.exceptions import NotFoundError
 from app.modules.node_quota.config import load_node_quota_config
 from app.modules.node_quota.repository import NodeQuotaRepository
@@ -70,5 +71,5 @@ async def subscription_wl_quota(
 ) -> WLQuotaResponse:
     sub = await subscriptions.get_by_short_uuid(short_uuid)
     if sub is None:
-        raise NotFoundError("Subscription not found")
+        raise NotFoundError("Subscription not found", code=ErrorCode.SUBSCRIPTION_NOT_FOUND)
     return await _quota(repo, sub.user_id)
