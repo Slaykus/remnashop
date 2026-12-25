@@ -4,7 +4,9 @@ from app.core.event_bus import EventBus
 from app.core.events import StoredEvent
 from app.modules.settings import AccessSettingsChangedEvent
 from app.modules.subscriptions import (
+    SubscriptionAddOnGrantedEvent,
     SubscriptionChangedEvent,
+    SubscriptionEditedEvent,
     SubscriptionPurchasedEvent,
     SubscriptionRenewedEvent,
 )
@@ -36,14 +38,20 @@ async def _notify_waitlist(event: AccessSettingsChangedEvent, entry: StoredEvent
 
 
 async def _mark_fulfilled(
-    event: Union[SubscriptionPurchasedEvent, SubscriptionRenewedEvent, SubscriptionChangedEvent],
+    event: Union[
+        SubscriptionPurchasedEvent,
+        SubscriptionRenewedEvent,
+        SubscriptionChangedEvent,
+        SubscriptionAddOnGrantedEvent,
+        SubscriptionEditedEvent,
+    ],
     entry: StoredEvent,
 ) -> None:
     if event.payment_key is not None:
         await _mark_order_fulfilled.kiq(
             payment_key=event.payment_key,
             subscription_id=event.subscription_id,
-            added_days=event.added_days,
+            added_days=getattr(event, "added_days", None),
         )
         await _queue_receipt.kiq(payment_key=event.payment_key)
 
@@ -53,3 +61,7 @@ def register_subscribers(bus: EventBus) -> None:
     bus.subscribe(SubscriptionPurchasedEvent, _mark_fulfilled)
     bus.subscribe(SubscriptionRenewedEvent, _mark_fulfilled)
     bus.subscribe(SubscriptionChangedEvent, _mark_fulfilled)
+    # a bought device/traffic add-on or a paid traffic reset fulfills its order too;
+    # promocode grants and admin edits carry no payment_key and are skipped above
+    bus.subscribe(SubscriptionAddOnGrantedEvent, _mark_fulfilled)
+    bus.subscribe(SubscriptionEditedEvent, _mark_fulfilled)

@@ -68,6 +68,7 @@ class TrafficResetPurchase:
                         target=owner,
                         action="reset_traffic",
                         subscription_id=subscription.id,
+                        payment_key=data.idempotency_key,
                     )
                 )
         logger.info(f"{actor.log} Reset traffic of subscription '{subscription.id}' (paid)")

@@ -101,9 +101,14 @@ class SubscriptionChangedEvent(UserEvent):
 class SubscriptionAddOnGrantedEvent(ActorTargetEvent):
     category: ClassVar[EventCategory] = EventCategory.SUBSCRIPTION
     subscription_id: int
-    addon_id: int
+    # a bought add-on (DEVICES/TRAFFIC_RESET) has no catalog addon row
+    addon_id: Optional[int] = None
     addon_type: AddOnType
     amount: int
+    # the paid order's idempotency key for a bought add-on; None for a
+    # promocode/referral grant, which fulfills no order
+    payment_key: Optional[str] = None
+    added_days: Optional[int] = None
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -335,6 +340,9 @@ class SubscriptionEditedEvent(ActorTargetEvent):
     action: SubscriptionEditAction
     subscription_id: int
     changed_fields: list[str] = field(default_factory=list)
+    # set only by a paid purchase (e.g. TRAFFIC_RESET) so its order is fulfilled;
+    # admin edits leave it None
+    payment_key: Optional[str] = None
 
 
 @dataclass(frozen=True, kw_only=True)

@@ -86,6 +86,7 @@ class DevicesPurchase:
                         addon_id=None,
                         addon_type=AddOnType.DEVICES,
                         amount=bought,
+                        payment_key=data.idempotency_key,
                     )
                 )
         logger.info(
